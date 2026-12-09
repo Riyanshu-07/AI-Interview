@@ -1,0 +1,6 @@
+{
+  "name": "AI Adaptive Interview Simulator",
+  "description": "Practice smarter with adaptive AI technical interviews, voice transcription, speech synthesis, camera posture and gaze cues, and personalized rubric feedback.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
