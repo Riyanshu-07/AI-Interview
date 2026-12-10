@@ -41,6 +41,9 @@ create table if not exists public.interview_answers (
   next_difficulty text,
   completed boolean not null default false,
   completion_reason text,
+  highlighted_keywords jsonb not null default '[]'::jsonb,
+  missing_concepts jsonb not null default '[]'::jsonb,
+  ideal_answer_outline text,
   created_at timestamptz not null default now(),
   unique (session_id, question_number)
 );
@@ -56,6 +59,9 @@ alter table public.interview_answers
   add column if not exists next_difficulty text,
   add column if not exists completed boolean not null default false,
   add column if not exists completion_reason text,
+  add column if not exists highlighted_keywords jsonb not null default '[]'::jsonb,
+  add column if not exists missing_concepts jsonb not null default '[]'::jsonb,
+  add column if not exists ideal_answer_outline text,
   add column if not exists created_at timestamptz not null default now();
 
 create table if not exists public.interview_visual_analyses (

@@ -19,6 +19,9 @@ export interface AnswerEvaluation {
   nextDifficulty: Difficulty;
   completed: boolean;
   completionReason: string;
+  highlightedKeywords?: string[];
+  missingConcepts?: string[];
+  idealAnswerOutline?: string;
 }
 
 export interface VisualAnalysis {
@@ -69,6 +72,10 @@ export interface EvaluateAnswerResponse {
   completed: boolean;
   completion_reason: string;
   nextQuestion: InterviewQuestion | null;
+  highlighted_keywords?: string[];
+  missing_concepts?: string[];
+  ideal_answer_outline?: string;
+  session?: InterviewSession;
 }
 
 export interface TranscriptionResponse {

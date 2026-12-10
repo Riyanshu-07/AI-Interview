@@ -42,6 +42,26 @@ function getSupabase(): SupabaseClient {
 }
 
 // --------------------------------------------------
+// In-Memory Hot Cache (Zero-latency active session reads)
+// --------------------------------------------------
+
+const hotSessionCache = new Map<number, InterviewSession>();
+let cachedMaxSessionId: number | null = null;
+
+function cacheSession(session: InterviewSession): void {
+  hotSessionCache.set(session.sessionId, session);
+  if (cachedMaxSessionId === null || session.sessionId > cachedMaxSessionId) {
+    cachedMaxSessionId = session.sessionId;
+  }
+  if (hotSessionCache.size > 100) {
+    const oldestKey = hotSessionCache.keys().next().value;
+    if (typeof oldestKey === 'number') {
+      hotSessionCache.delete(oldestKey);
+    }
+  }
+}
+
+// --------------------------------------------------
 // Local JSON Fallback Helpers (when Supabase secrets unset)
 // --------------------------------------------------
 
@@ -120,6 +140,9 @@ interface DbAnswerRow {
   next_difficulty: Difficulty | null;
   completed: boolean | null;
   completion_reason: string | null;
+  highlighted_keywords?: string[] | null;
+  missing_concepts?: string[] | null;
+  ideal_answer_outline?: string | null;
 }
 
 interface DbVisualRow {
@@ -171,6 +194,13 @@ function hydrateSession(
       nextDifficulty: a.next_difficulty ?? row.difficulty,
       completed: Boolean(a.completed),
       completionReason: a.completion_reason ?? '',
+      highlightedKeywords: Array.isArray(a.highlighted_keywords)
+        ? a.highlighted_keywords
+        : undefined,
+      missingConcepts: Array.isArray(a.missing_concepts)
+        ? a.missing_concepts
+        : undefined,
+      idealAnswerOutline: a.ideal_answer_outline ?? undefined,
     }));
 
   const visualAnalyses: VisualAnalysis[] = sortedVisuals.map((v) => ({
@@ -208,6 +238,11 @@ export async function generateNextSessionId(): Promise<number> {
     return maxId + 1;
   }
 
+  if (cachedMaxSessionId !== null) {
+    cachedMaxSessionId += 1;
+    return cachedMaxSessionId;
+  }
+
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from('interview_sessions')
@@ -220,7 +255,8 @@ export async function generateNextSessionId(): Promise<number> {
   }
 
   const latest = data?.[0]?.session_id ? Number(data[0].session_id) : 1000;
-  return Math.max(1000, latest) + 1;
+  cachedMaxSessionId = Math.max(1000, latest) + 1;
+  return cachedMaxSessionId;
 }
 
 export async function listAllSessions(): Promise<InterviewSession[]> {
@@ -278,15 +314,35 @@ export async function listAllSessions(): Promise<InterviewSession[]> {
     vBySession.set(sid, arr);
   }
 
-  return sessionRows.map((row) => {
+  const sessions = sessionRows.map((row) => {
     const sid = Number(row.session_id);
-    return hydrateSession(
+    const hydrated = hydrateSession(
       row,
       qBySession.get(sid) ?? [],
       aBySession.get(sid) ?? [],
       vBySession.get(sid) ?? []
     );
+    // Preserve any in-memory rich highlight fields if DB schema lacks the optional columns
+    const cached = hotSessionCache.get(sid);
+    if (cached) {
+      for (let i = 0; i < hydrated.evaluations.length; i += 1) {
+        const cachedEv = cached.evaluations[i];
+        const dbEv = hydrated.evaluations[i];
+        if (cachedEv && dbEv) {
+          dbEv.highlightedKeywords ??= cachedEv.highlightedKeywords;
+          dbEv.missingConcepts ??= cachedEv.missingConcepts;
+          dbEv.idealAnswerOutline ??= cachedEv.idealAnswerOutline;
+        }
+      }
+    }
+    return hydrated;
   });
+
+  if (sessions.length > 0 && cachedMaxSessionId === null) {
+    cachedMaxSessionId = Math.max(1000, ...sessions.map((s) => s.sessionId));
+  }
+
+  return sessions;
 }
 
 export async function getSessionById(
@@ -296,6 +352,11 @@ export async function getSessionById(
 
   if (!isSupabaseConfigured()) {
     return localSessions.get(sessionId) ?? null;
+  }
+
+  const cached = hotSessionCache.get(sessionId);
+  if (cached) {
+    return cached;
   }
 
   const supabase = getSupabase();
@@ -333,17 +394,21 @@ export async function getSessionById(
     throw new Error(`Supabase error fetching visuals: ${visualsRes.error.message}`);
   }
 
-  return hydrateSession(
+  const hydrated = hydrateSession(
     sessionRes.data as DbSessionRow,
     (questionsRes.data ?? []) as DbQuestionRow[],
     (answersRes.data ?? []) as DbAnswerRow[],
     (visualsRes.data ?? []) as DbVisualRow[]
   );
+  cacheSession(hydrated);
+  return hydrated;
 }
 
 export async function createSessionRecord(
   session: InterviewSession
 ): Promise<void> {
+  cacheSession(session);
+
   if (!isSupabaseConfigured()) {
     localSessions.set(session.sessionId, session);
     saveLocalSessions(localSessions);
@@ -401,6 +466,8 @@ export async function saveAnswerEvaluationRecord(
   evaluation: AnswerEvaluation,
   nextQuestionObj: InterviewQuestion | null
 ): Promise<void> {
+  cacheSession(session);
+
   if (!isSupabaseConfigured()) {
     localSessions.set(session.sessionId, session);
     saveLocalSessions(localSessions);
@@ -409,36 +476,61 @@ export async function saveAnswerEvaluationRecord(
 
   const supabase = getSupabase();
 
-  let { error: ansErr } = await supabase.from('interview_answers').insert({
-    session_id: session.sessionId,
-    question_number: evaluation.questionNumber,
-    answer: answerText,
-    score: evaluation.score,
-    relevance: evaluation.relevance,
-    technical_accuracy: evaluation.technicalAccuracy,
-    strengths: evaluation.strengths,
-    improvements: evaluation.improvements,
-    feedback: evaluation.feedback,
-    suggested_difficulty: evaluation.suggestedDifficulty,
-    next_difficulty: evaluation.nextDifficulty,
-    completed: evaluation.completed,
-    completion_reason: evaluation.completionReason,
-  });
-
-  if (ansErr && ansErr.message.includes('schema cache')) {
-    const retry = await supabase.from('interview_answers').insert({
+  const insertAnswer = async () => {
+    let { error: ansErr } = await supabase.from('interview_answers').insert({
       session_id: session.sessionId,
       question_number: evaluation.questionNumber,
       answer: answerText,
+      score: evaluation.score,
+      relevance: evaluation.relevance,
+      technical_accuracy: evaluation.technicalAccuracy,
+      strengths: evaluation.strengths,
+      improvements: evaluation.improvements,
+      feedback: evaluation.feedback,
+      suggested_difficulty: evaluation.suggestedDifficulty,
+      next_difficulty: evaluation.nextDifficulty,
+      completed: evaluation.completed,
+      completion_reason: evaluation.completionReason,
+      highlighted_keywords: evaluation.highlightedKeywords ?? [],
+      missing_concepts: evaluation.missingConcepts ?? [],
+      ideal_answer_outline: evaluation.idealAnswerOutline ?? null,
     });
-    ansErr = retry.error;
-  }
 
-  if (ansErr) {
-    throw new Error(`Supabase error saving answer: ${ansErr.message}`);
-  }
+    if (ansErr && ansErr.message.includes('schema cache')) {
+      const retryBase = await supabase.from('interview_answers').insert({
+        session_id: session.sessionId,
+        question_number: evaluation.questionNumber,
+        answer: answerText,
+        score: evaluation.score,
+        relevance: evaluation.relevance,
+        technical_accuracy: evaluation.technicalAccuracy,
+        strengths: evaluation.strengths,
+        improvements: evaluation.improvements,
+        feedback: evaluation.feedback,
+        suggested_difficulty: evaluation.suggestedDifficulty,
+        next_difficulty: evaluation.nextDifficulty,
+        completed: evaluation.completed,
+        completion_reason: evaluation.completionReason,
+      });
+      ansErr = retryBase.error;
+    }
 
-  if (nextQuestionObj) {
+    if (ansErr && ansErr.message.includes('schema cache')) {
+      const retryMinimal = await supabase.from('interview_answers').insert({
+        session_id: session.sessionId,
+        question_number: evaluation.questionNumber,
+        answer: answerText,
+      });
+      ansErr = retryMinimal.error;
+    }
+
+    if (ansErr) {
+      throw new Error(`Supabase error saving answer: ${ansErr.message}`);
+    }
+  };
+
+  const insertNextQuestion = async () => {
+    if (!nextQuestionObj) return;
     const { error: qErr } = await supabase.from('interview_questions').insert({
       session_id: session.sessionId,
       question_number: nextQuestionObj.questionNumber,
@@ -449,26 +541,32 @@ export async function saveAnswerEvaluationRecord(
     if (qErr) {
       throw new Error(`Supabase error saving next question: ${qErr.message}`);
     }
-  }
+  };
 
-  const { error: updateErr } = await supabase
-    .from('interview_sessions')
-    .update({
-      difficulty: session.difficulty,
-      current_question_index: session.currentQuestionIndex,
-      completed: session.completed,
-    })
-    .eq('session_id', session.sessionId);
+  const updateSession = async () => {
+    const { error: updateErr } = await supabase
+      .from('interview_sessions')
+      .update({
+        difficulty: session.difficulty,
+        current_question_index: session.currentQuestionIndex,
+        completed: session.completed,
+      })
+      .eq('session_id', session.sessionId);
 
-  if (updateErr) {
-    throw new Error(`Supabase error updating session: ${updateErr.message}`);
-  }
+    if (updateErr) {
+      throw new Error(`Supabase error updating session: ${updateErr.message}`);
+    }
+  };
+
+  await Promise.all([insertAnswer(), insertNextQuestion(), updateSession()]);
 }
 
 export async function saveVisualAnalysisRecord(
   session: InterviewSession,
   analysis: VisualAnalysis
 ): Promise<void> {
+  cacheSession(session);
+
   if (!isSupabaseConfigured()) {
     localSessions.set(session.sessionId, session);
     saveLocalSessions(localSessions);
@@ -492,6 +590,8 @@ export async function saveVisualAnalysisRecord(
 }
 
 export async function deleteSessionRecord(sessionId: number): Promise<boolean> {
+  hotSessionCache.delete(sessionId);
+
   if (!isSupabaseConfigured()) {
     if (!localSessions.has(sessionId)) return false;
     localSessions.delete(sessionId);
@@ -502,9 +602,11 @@ export async function deleteSessionRecord(sessionId: number): Promise<boolean> {
   const supabase = getSupabase();
 
   // Delete child rows first in case pre-existing JPA foreign keys lack ON DELETE CASCADE
-  await supabase.from('interview_visual_analyses').delete().eq('session_id', sessionId);
-  await supabase.from('interview_answers').delete().eq('session_id', sessionId);
-  await supabase.from('interview_questions').delete().eq('session_id', sessionId);
+  await Promise.all([
+    supabase.from('interview_visual_analyses').delete().eq('session_id', sessionId),
+    supabase.from('interview_answers').delete().eq('session_id', sessionId),
+    supabase.from('interview_questions').delete().eq('session_id', sessionId),
+  ]);
 
   const { data, error } = await supabase
     .from('interview_sessions')
