@@ -5,7 +5,6 @@ import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
-import { createServer as createViteServer } from 'vite';
 import {
   createSessionRecord,
   deleteSessionRecord,
@@ -27,7 +26,7 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const MIN_QUESTIONS = 3;
 const MAX_QUESTIONS = 10;
 const LEVELS: Difficulty[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'];
@@ -888,6 +887,7 @@ async function startServer() {
   const server = http.createServer(app);
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const hmrEnabled = process.env.DISABLE_HMR !== 'true';
     const vite = await createViteServer({
       server: {
