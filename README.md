@@ -1,31 +1,29 @@
-# Adaptive Technical Interview Simulator
+# Adaptive AI Interview Simulator (Java + Python PBL Project)
 
-Full-stack adaptive interview practice platform built with React, TypeScript, Express, and Supabase PostgreSQL. Originally designed around a polyglot Java Spring Boot + Python FastAPI architecture (`public/assets/aistudio/`), this production web implementation consolidates adaptive question generation, structured rubric grading, speech transcription, text-to-speech playback, and webcam alignment checks into a single deployable Node.js service.
+Full-stack adaptive interview preparation platform built around a **Java Spring Boot** REST backend (`backend-java/`), a **Python FastAPI** AI engine (`ai-service-python/`), a **React + TypeScript + Vite** frontend (`src/`), and **PostgreSQL / Supabase** persistence (`supabase/schema.sql`).
+
+An Express fallback (`server.ts`) is also included so the web interface runs seamlessly in cloud Node.js environments (such as AI Studio or Render Node services) without a local JVM, and automatically proxies `/api/*` to Java Spring Boot whenever `JAVA_BACKEND_URL` is configured.
 
 ---
 
 ## Core Architecture
 
 ```
-Browser (React + Vite + Web Audio / MediaRecorder / Camera)
+Browser (React + TypeScript + Vite + Web Audio / MediaRecorder / Camera)
    |
    v
-Express API Server (server.ts)
-   |-- Adaptive Question & Rubric Engine (src/utils/adaptiveRules.ts)
-   |-- Multimodal Inference (@google/genai)
-   |-- Speech Coaching & Filler Analysis (src/utils/speechCoaching.ts)
-   v
-Persistence Layer (src/db/sessionStore.ts)
-   |-- Supabase PostgreSQL (interview_sessions, interview_questions,
-   |                        interview_answers, interview_visual_analyses)
-   '-- Local JSON fallback when Supabase credentials are omitted
+Java Spring Boot Backend (backend-java/ - Port 8080)
+   |-- InterviewSessionController (REST endpoints, validation, multipart handling)
+   |-- InterviewSessionService (Session state, 3-10 adaptive bounds, final reports)
+   |-- Spring Data JPA Repositories -> PostgreSQL / Supabase
+   |
+   v  (WebClient HTTP / JSON / Multipart)
+Python FastAPI AI Service (ai-service-python/ - Port 8000)
+   |-- Adaptive question generation & 5-category rubric grading
+   |-- Speech transcription (/analyze/chunk)
+   |-- Text-to-Speech WAV synthesis (/synthesize/speech)
+   '-- Webcam posture & gaze framing analysis (/analyze/visual)
 ```
-
-### Adaptive Flow (`3` to `10` Questions)
-1. **Session Start (`POST /api/interview-sessions/start`)**: Validates candidate role, starting difficulty (`BEGINNER`, `INTERMEDIATE`, `ADVANCED`), and optional resume summary; generates Question 1 and allocates the next `session_id` in parallel.
-2. **Multimodal Answering**: Candidates can type or record spoken answers via `MediaRecorder`. Audio waveforms are rendered with the Web Audio `AnalyserNode`, transcribed via `/transcribe`, and analyzed client-side for speaking rate (WPM) and filler words.
-3. **Structured Evaluation (`POST /api/interview-sessions/:id/answer`)**: Evaluates overall score, relevance, and technical accuracy (`0-100`), highlights strong verbatim keywords, lists missing concepts, provides an ideal framing comparison, and adjusts `next_difficulty`. Hard bounds enforce `MIN_QUESTIONS = 3` and `MAX_QUESTIONS = 10`.
-4. **Camera Geometry Checks (`POST /api/interview-sessions/:id/visual`)**: Optional webcam frames inspect shoulder levelness and gaze alignment. Results explicitly report geometric limits and avoid inferring personality, emotion, or honesty.
 
 ---
 
@@ -33,59 +31,66 @@ Persistence Layer (src/db/sessionStore.ts)
 
 ```
 .
-├── server.ts                        Express server, API routes, Vite/static serving
-├── supabase/schema.sql              PostgreSQL schema and column migrations
-├── render.yaml                      Render Web Service blueprint
-├── src/
-│   ├── App.tsx                      Shell, navigation, theme toggle, ambient spotlight
-│   ├── types.ts                     Shared API and domain TypeScript contracts
-│   ├── api/interviewApi.ts          Typed frontend API client
-│   ├── db/sessionStore.ts           Supabase queries + hot cache + schema-fallback writes
-│   ├── utils/
-│   │   ├── adaptiveRules.ts         Score clamping, difficulty normalization, Q3-Q10 bounds
-│   │   ├── speechCoaching.ts        WPM pacing & filler-word analyzer
-│   │   └── mediaPermissions.ts      Browser camera/mic permission checks & fallback
-│   └── components/
-│       ├── SetupView.tsx            Role presets, resume upload, device permission check
-│       ├── InterviewRoomView.tsx    Live Q&A, Zen Focus, Camera HUD, audio/pacing tools
-│       ├── HistoryView.tsx          KPI summary, session archive, detailed breakdowns
-│       ├── ScoreTrendChart.tsx      Interactive SVG progression chart
-│       ├── AudioWaveform.tsx        Live mic & speech playback visualizer
-│       └── HighlightedAnswer.tsx    Keyword highlights & ideal answer framing toggle
-└── tests/
-    ├── adaptiveRules.test.ts        Unit tests for adaptive rules and invariants
-    └── speechCoaching.test.ts       Unit tests for WPM and filler detection
+├── backend-java/                    Java 17 + Spring Boot 3.4 REST backend (PBL primary backend)
+│   ├── pom.xml
+│   └── src/main/java/interview_backend/
+│       ├── InterviewBackendApplication.java
+│       ├── client/PythonAiClient.java
+│       ├── config/CorsConfig.java & WebClientConfig.java
+│       ├── controller/InterviewSessionController.java
+│       ├── entity/InterviewSessionEntity, QuestionEntity, AnswerEntity
+│       ├── model/InterviewSession, InterviewConfig, AnswerEvaluation, SessionFinalReport
+│       ├── repository/Spring Data JPA repositories
+│       └── service/InterviewSessionService.java
+├── ai-service-python/               Python FastAPI AI microservice
+│   ├── main.py
+│   ├── requirements.txt
+│   └── .env.example
+├── src/                             React + TypeScript + Tailwind CSS frontend
+├── supabase/schema.sql              PostgreSQL schema for interview tables
+├── server.ts                        Vite dev host + optional JAVA_BACKEND_URL proxy + cloud Node fallback
+└── tests/                           Unit tests for adaptive rules and speech pacing
 ```
 
 ---
 
-## Local Development
+## Running the College PBL Stack (Java + Python + React)
 
-### Prerequisites
-- Node.js `>= 22.12.0`
-- A Gemini API key (`GEMINI_API_KEY`)
-- Optional: Supabase project credentials (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`). Run `supabase/schema.sql` in the Supabase SQL Editor before connecting an empty database.
+### 1. Start Python FastAPI AI Service (`http://localhost:8000`)
+```bash
+cd ai-service-python
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+export GEMINI_API_KEY="your_api_key"
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
 
-### Setup & Commands
+### 2. Start Java Spring Boot Backend (`http://localhost:8080`)
+```bash
+cd backend-java
+export DB_URL="jdbc:postgresql://<supabase-or-local-host>:5432/postgres"
+export DB_USER="postgres"
+export DB_PASSWORD="your_db_password"
+export PYTHON_AI_URL="http://localhost:8000"
+mvn spring-boot:run
+```
+
+### 3. Start Frontend Connected to Java Backend (`http://localhost:3000`)
+```bash
+npm install
+JAVA_BACKEND_URL=http://127.0.0.1:8080 npm run dev
+```
+
+---
+
+## Cloud Preview / Node Fallback Mode
+When running in environments without a JDK/Maven installed (such as AI Studio or Render Node hosting), leave `JAVA_BACKEND_URL` unset:
 
 ```bash
 npm install
-cp .env.example .env
-# Fill in GEMINI_API_KEY and optional Supabase credentials in .env
-
-npm run dev      # Start Express + Vite dev server on http://localhost:3000
-npm test         # Run unit tests for adaptive rules and speech coaching
-npm run lint     # Type-check with tsc --noEmit
-npm run build    # Build production frontend bundle into dist/
-npm start        # Serve production app via node server.ts
+npm run dev      # Runs Express + Vite directly on http://localhost:3000
+npm test         # Runs unit tests
+npm run lint     # Runs tsc --noEmit
+npm run build    # Builds dist/
 ```
-
----
-
-## Deployment (Render)
-
-1. Connect the repository as a **Web Service** on Render with Root Directory left empty (`.`).
-2. **Build Command**: `npm install && npm run build`
-3. **Start Command**: `npm start`
-4. **Health Check Path**: `/api/interviews/ai-health`
-5. Set environment variables: `NODE_ENV=production`, `GEMINI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`.

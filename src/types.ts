@@ -1,4 +1,15 @@
 export type Difficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+export type InterviewType = 'TECHNICAL' | 'HR' | 'BEHAVIORAL' | 'MIXED';
+export type ExperienceLevel = 'ENTRY' | 'MID' | 'SENIOR' | 'LEAD';
+
+export interface InterviewConfig {
+  experienceLevel: ExperienceLevel;
+  interviewType: InterviewType;
+  targetQuestionCount: number;
+  programmingLanguage?: string;
+  durationMinutes: number;
+  jobDescription?: string;
+}
 
 export interface InterviewQuestion {
   questionNumber: number;
@@ -7,14 +18,24 @@ export interface InterviewQuestion {
   question: string;
 }
 
+export interface EvaluationCategoryScores {
+  technicalKnowledge: number;
+  problemSolving: number;
+  communication: number;
+  relevance: number;
+  conceptualUnderstanding: number;
+}
+
 export interface AnswerEvaluation {
   questionNumber: number;
   score: number;
   relevance: number;
   technicalAccuracy: number;
+  categoryScores?: EvaluationCategoryScores;
   strengths: string[];
   improvements: string[];
   feedback: string;
+  betterApproach?: string;
   suggestedDifficulty: Difficulty;
   nextDifficulty: Difficulty;
   completed: boolean;
@@ -22,6 +43,17 @@ export interface AnswerEvaluation {
   highlightedKeywords?: string[];
   missingConcepts?: string[];
   idealAnswerOutline?: string;
+}
+
+export interface SessionFinalReport {
+  overallScore: number;
+  categoryAverages: EvaluationCategoryScores;
+  confidenceAndClarityNote?: string;
+  strengthsSummary: string[];
+  weaknessesSummary: string[];
+  missingConceptsSummary: string[];
+  recommendations: string[];
+  generatedAt: string;
 }
 
 export interface VisualAnalysis {
@@ -49,6 +81,8 @@ export interface InterviewSession {
   role: string;
   difficulty: Difficulty;
   resumeSummary?: string;
+  config?: InterviewConfig;
+  finalReport?: SessionFinalReport;
   currentQuestionIndex: number;
   completed: boolean;
   createdAt: string;
@@ -62,9 +96,11 @@ export interface EvaluateAnswerResponse {
   score: number;
   relevance: number;
   technical_accuracy: number;
+  category_scores?: EvaluationCategoryScores;
   strengths: string[];
   improvements: string[];
   feedback: string;
+  better_approach?: string;
   suggested_difficulty: Difficulty;
   next_question: string | null;
   next_difficulty: Difficulty;

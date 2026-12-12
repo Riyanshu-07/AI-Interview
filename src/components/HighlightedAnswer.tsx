@@ -69,7 +69,7 @@ export const HighlightedAnswer: React.FC<HighlightedAnswerProps> = ({
 
   return (
     <div className="space-y-2.5">
-      <div className="rounded-lg bg-slate-50/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-700 dark:bg-slate-950/80 dark:text-slate-300">
+      <div className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm leading-relaxed text-slate-700 dark:bg-[#111827] dark:text-slate-300">
         {segments.map((seg, idx) =>
           seg.highlighted ? (
             <mark
@@ -109,12 +109,10 @@ export const HighlightedAnswer: React.FC<HighlightedAnswerProps> = ({
             <button
               type="button"
               onClick={() => setShowIdeal((prev) => !prev)}
-              className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 dark:text-sky-400 dark:hover:text-sky-300 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white whitespace-nowrap shrink-0"
             >
               <span>
-                {showIdeal
-                  ? 'Hide sample answer'
-                  : 'Show sample answer'}
+                {showIdeal ? 'Hide model answer' : 'Show model answer'}
               </span>
               {showIdeal ? (
                 <ChevronUp className="h-3.5 w-3.5" />
@@ -133,10 +131,10 @@ export const HighlightedAnswer: React.FC<HighlightedAnswerProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-slate-300"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300"
           >
-            <p className="mb-1 font-semibold text-blue-800 dark:text-sky-300">
-              Sample strong answer
+            <p className="mb-1 font-semibold text-slate-900 dark:text-slate-100">
+              Suggested model answer
             </p>
             <p>{idealAnswerOutline}</p>
           </motion.div>

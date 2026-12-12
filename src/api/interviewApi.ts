@@ -1,7 +1,9 @@
 import type {
   Difficulty,
   EvaluateAnswerResponse,
+  ExperienceLevel,
   InterviewSession,
+  InterviewType,
   TranscriptionResponse,
   VisualAnalysis,
 } from '../types';
@@ -40,12 +42,22 @@ export async function deleteSession(sessionId: number): Promise<void> {
   }
 }
 
-export async function startInterview(payload: {
+export interface StartInterviewPayload {
   candidateName: string;
   role: string;
   difficulty: Difficulty;
   resumeSummary?: string;
-}): Promise<InterviewSession> {
+  experienceLevel?: ExperienceLevel;
+  interviewType?: InterviewType;
+  targetQuestionCount?: number;
+  programmingLanguage?: string;
+  durationMinutes?: number;
+  jobDescription?: string;
+}
+
+export async function startInterview(
+  payload: StartInterviewPayload
+): Promise<InterviewSession> {
   const res = await fetch('/api/interview-sessions/start', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -64,6 +76,17 @@ export async function submitAnswer(
     body: JSON.stringify({ answer }),
   });
   return parseJsonOrThrow<EvaluateAnswerResponse>(res);
+}
+
+export async function completeInterview(
+  sessionId: number
+): Promise<InterviewSession> {
+  const res = await fetch(`/api/interview-sessions/${sessionId}/complete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  const data = await parseJsonOrThrow<{ session: InterviewSession }>(res);
+  return data.session;
 }
 
 export async function fetchQuestionAudio(sessionId: number): Promise<Blob> {

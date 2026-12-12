@@ -115,21 +115,21 @@ export const AudioWaveform: React.FC<AudioWaveformProps> = ({
 
   return (
     <div
-      className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/70"
+      className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-800 dark:bg-[#111827]"
       aria-live="polite"
     >
       <span
         className={`text-xs font-medium whitespace-nowrap ${
           mode === 'recording'
-            ? 'text-red-700 dark:text-red-400'
-            : 'text-blue-700 dark:text-sky-400'
+            ? 'text-red-600 dark:text-red-400'
+            : 'text-slate-700 dark:text-slate-300'
         }`}
       >
         {mode === 'recording' ? 'Listening' : 'Speaking'}
       </span>
       <canvas
         ref={canvasRef}
-        className="h-7 w-full flex-1"
+        className="h-6 w-full flex-1"
         aria-label={
           mode === 'recording'
             ? 'Live microphone audio level'

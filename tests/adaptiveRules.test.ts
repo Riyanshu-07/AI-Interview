@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  clampDurationMinutes,
+  clampQuestionCount,
   clampScore,
   MAX_QUESTIONS,
   MIN_QUESTIONS,
   normalizeDifficulty,
+  normalizeExperienceLevel,
+  normalizeInterviewType,
+  parsePositiveIntId,
   resolveCompletionBounds,
 } from '../src/utils/adaptiveRules.ts';
 
@@ -15,6 +20,29 @@ test('normalizeDifficulty handles casing, whitespace, and invalid values', () =>
   assert.equal(normalizeDifficulty(null), 'BEGINNER');
 });
 
+test('normalizeInterviewType and normalizeExperienceLevel sanitize inputs', () => {
+  assert.equal(normalizeInterviewType('behavioral'), 'BEHAVIORAL');
+  assert.equal(normalizeInterviewType('unknown', 'MIXED'), 'MIXED');
+  assert.equal(normalizeExperienceLevel('senior'), 'SENIOR');
+  assert.equal(normalizeExperienceLevel('intern', 'ENTRY'), 'ENTRY');
+});
+
+test('clampQuestionCount and clampDurationMinutes bound configuration fields', () => {
+  assert.equal(clampQuestionCount(1), MIN_QUESTIONS);
+  assert.equal(clampQuestionCount(25), MAX_QUESTIONS);
+  assert.equal(clampQuestionCount('6'), 6);
+  assert.equal(clampDurationMinutes(2), 5);
+  assert.equal(clampDurationMinutes(120), 90);
+});
+
+test('parsePositiveIntId rejects invalid and negative IDs', () => {
+  assert.equal(parsePositiveIntId('1011'), 1011);
+  assert.equal(parsePositiveIntId(42), 42);
+  assert.equal(parsePositiveIntId('abc'), null);
+  assert.equal(parsePositiveIntId('-5'), null);
+  assert.equal(parsePositiveIntId(0), null);
+});
+
 test('clampScore keeps evaluation metrics bounded between 0 and 100', () => {
   assert.equal(clampScore(84.6), 85);
   assert.equal(clampScore(-12), 0);
@@ -22,7 +50,7 @@ test('clampScore keeps evaluation metrics bounded between 0 and 100', () => {
   assert.equal(clampScore('not-a-number'), 0);
 });
 
-test('resolveCompletionBounds enforces minimum and maximum question limits', () => {
+test('resolveCompletionBounds enforces minimum, target, and maximum question limits', () => {
   const earlyFinishAttempt = resolveCompletionBounds({
     questionNumber: MIN_QUESTIONS - 1,
     requestedCompleted: true,
@@ -34,6 +62,16 @@ test('resolveCompletionBounds enforces minimum and maximum question limits', () 
     earlyFinishAttempt.nextQuestionText,
     'Explain database indexing.'
   );
+
+  const customTargetReached = resolveCompletionBounds({
+    questionNumber: 5,
+    requestedCompleted: false,
+    requestedReason: 'Continue',
+    requestedNextQuestion: 'Should clear',
+    targetQuestionCount: 5,
+  });
+  assert.equal(customTargetReached.completed, true);
+  assert.equal(customTargetReached.nextQuestionText, '');
 
   const maxLimitReached = resolveCompletionBounds({
     questionNumber: MAX_QUESTIONS,
