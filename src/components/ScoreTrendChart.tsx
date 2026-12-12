@@ -66,11 +66,11 @@ export const ScoreTrendChart: React.FC<ScoreTrendChartProps> = ({
         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-900 dark:text-slate-100">
             <span className="h-2 w-2 rounded-xs bg-blue-600 dark:bg-sky-400" />
-            Overall Score
+            Overall score
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-xs bg-emerald-600 dark:bg-emerald-400" />
-            Technical Accuracy
+            Technical accuracy
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-xs bg-amber-500 dark:bg-amber-400" />

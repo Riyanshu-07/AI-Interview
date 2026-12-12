@@ -129,16 +129,12 @@ export const SetupView: React.FC<SetupViewProps> = ({
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-10">
       <div className="mb-10 max-w-2xl">
-        <p className="mb-2 text-xs font-medium tracking-wide text-blue-700 dark:text-sky-400">
-          Practice · Analyze · Understand · Improve
-        </p>
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl [text-wrap:balance]">
-          Adaptive Technical Interview Simulator
+          Technical Interview Simulator
         </h1>
         <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-          Conduct a 3 to 10 question adaptive interview with real-time voice
-          playback, speech transcription, camera posture checks, and per-question
-          rubric evaluation.
+          Practice role-based interview questions with voice recording, text
+          answers, optional camera checks, and feedback after each response.
         </p>
       </div>
 
@@ -148,10 +144,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
           className="rounded-xl border border-slate-200/90 bg-white/90 p-6 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75 sm:p-8 lg:col-span-7"
         >
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-            Configure Interview Session
+            Start a new session
           </h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Questions adapt dynamically based on your accuracy and clarity.
+            Difficulty adjusts as you answer each question.
           </p>
 
           <div className="mt-6 space-y-5">
@@ -160,7 +156,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                 htmlFor="candidate-name"
                 className="block text-sm font-medium text-slate-700 dark:text-slate-200"
               >
-                Candidate Name
+                Candidate name
               </label>
               <input
                 id="candidate-name"
@@ -177,7 +173,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                 htmlFor="target-role"
                 className="block text-sm font-medium text-slate-700 dark:text-slate-200"
               >
-                Target Job Role
+                Target job role
               </label>
               <input
                 id="target-role"
@@ -207,7 +203,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
 
             <div>
               <span className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-                Starting Difficulty
+                Starting difficulty
               </span>
               <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
                 {DIFFICULTIES.map((item) => (
@@ -236,7 +232,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                   htmlFor="resume-context"
                   className="block text-sm font-medium text-slate-700 dark:text-slate-200"
                 >
-                  Resume or Skills Summary (Optional)
+                  Resume or skills summary (optional)
                 </label>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-sky-400 dark:hover:text-sky-300 whitespace-nowrap shrink-0">
                   <Upload className="h-3.5 w-3.5" />
@@ -292,7 +288,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
               permStatus.microphone === 'granted' ? (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Devices Ready</span>
+                  <span>Devices ready</span>
                 </span>
               ) : (
                 <button
@@ -307,7 +303,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                       <span>Requesting...</span>
                     </>
                   ) : (
-                    <span>Allow Camera & Mic</span>
+                    <span>Allow camera & mic</span>
                   )}
                 </button>
               )}
@@ -337,7 +333,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
 
           <div className="mt-6 flex items-center justify-between gap-4 border-t border-slate-100 pt-5 dark:border-slate-800">
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              3–10 adaptive questions · Instant rubric scoring
+              3 to 10 questions per session
             </span>
             <button
               type="submit"
@@ -347,11 +343,11 @@ export const SetupView: React.FC<SetupViewProps> = ({
               {isStarting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Generating Question 1...</span>
+                  <span>Starting...</span>
                 </>
               ) : (
                 <>
-                  <span>Start Interview</span>
+                  <span>Start interview</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -362,43 +358,43 @@ export const SetupView: React.FC<SetupViewProps> = ({
         <div className="space-y-6 lg:col-span-5">
           <div className="rounded-xl border border-slate-200/90 bg-white/90 p-6 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75">
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              How Each Session Works
+              How it works
             </h2>
             <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
               <div className="pb-3.5">
                 <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  01. Adaptive Question Flow
+                  Adaptive difficulty
                 </p>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                  Difficulty scales up or down between Beginner, Intermediate,
-                  and Advanced based on your technical accuracy and relevance.
+                  Starts at your selected level and moves between Beginner,
+                  Intermediate, and Advanced based on your answers.
                 </p>
               </div>
               <div className="py-3.5">
                 <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  02. Voice Playback & Speech Transcription
+                  Voice & text responses
                 </p>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                  Listen to each question spoken aloud and answer using your
-                  microphone with real-time audio level monitoring.
+                  Play questions out loud, record your voice answer with live
+                  audio levels, or type directly.
                 </p>
               </div>
               <div className="py-3.5">
                 <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  03. Camera Posture & Gaze Checks
+                  Camera alignment check
                 </p>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                  Optional webcam snapshots measure shoulder alignment and gaze
-                  centering with explicit geometric limits.
+                  Optional webcam snapshots check shoulder tilt and screen gaze
+                  without scoring personality.
                 </p>
               </div>
               <div className="pt-3.5">
                 <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                  04. Persisted Assessment History
+                  Saved session history
                 </p>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                  Every session, question, response, and score progression chart
-                  is saved in Supabase for review across visits.
+                  Questions, answers, feedback, and score charts are stored in
+                  Supabase so you can review past sessions anytime.
                 </p>
               </div>
             </div>
@@ -407,7 +403,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
           <div className="rounded-xl border border-slate-200/90 bg-white/90 p-6 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                Recent Sessions
+                Recent sessions
               </h2>
               <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 {recentSessions.length} saved
@@ -418,8 +414,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
               <div className="mt-4 rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center dark:border-slate-800">
                 <FileText className="mx-auto h-5 w-5 text-slate-400" />
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                  No interview sessions recorded yet. Start your first session on
-                  the left.
+                  No saved sessions yet. Fill out the form on the left to start.
                 </p>
               </div>
             ) : (
@@ -449,7 +444,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           </p>
                           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                             #{session.sessionId} · {session.difficulty} ·{' '}
-                            {session.completed ? 'Completed' : 'In Progress'}
+                            {session.completed ? 'Completed' : 'In progress'}
                           </p>
                         </div>
                         <span className="shrink-0 font-mono text-xs font-medium text-slate-700 dark:text-slate-300 tabular-nums">

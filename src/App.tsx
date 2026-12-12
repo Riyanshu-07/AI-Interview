@@ -110,7 +110,7 @@ export default function App() {
               onClick={() => setActiveTab('setup')}
               className="text-left text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 dark:text-white"
             >
-              Adaptive Interview Simulator
+              Interview Simulator
             </button>
 
             <nav
@@ -126,7 +126,7 @@ export default function App() {
                     : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                Practice Setup
+                Setup
               </button>
               <button
                 type="button"
@@ -137,7 +137,7 @@ export default function App() {
                     : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                Live Room
+                Interview
               </button>
               <button
                 type="button"
@@ -151,7 +151,7 @@ export default function App() {
                     : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                Assessment History
+                History
               </button>
             </nav>
 
@@ -163,22 +163,22 @@ export default function App() {
                 }
                 className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 whitespace-nowrap shrink-0"
               >
-                {activeTab === 'room' ? 'View History' : 'New Session'}
+                {activeTab === 'room' ? 'View history' : 'New session'}
               </button>
             </div>
           </div>
         </header>
 
-        {/* Workspace Toolbar (Theme Switch + Context) */}
+        {/* Workspace Toolbar */}
         <div className="relative z-10 border-b border-slate-200/70 bg-white/60 backdrop-blur-sm dark:border-slate-800/70 dark:bg-slate-900/45">
           <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-6 py-2">
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              {activeTab === 'setup' && 'Session Setup · Adaptive 3–10 Question Flow'}
+              {activeTab === 'setup' && 'New mock interview'}
               {activeTab === 'room' &&
                 (activeSession
-                  ? `Active Workspace · ${activeSession.candidateName} · ${activeSession.role}`
-                  : 'Live Interview Studio')}
-              {activeTab === 'history' && 'Persisted Candidate Assessment Archive'}
+                  ? `${activeSession.candidateName} · ${activeSession.role}`
+                  : 'Interview room')}
+              {activeTab === 'history' && 'Saved interview sessions'}
             </span>
 
             <div
@@ -208,7 +208,7 @@ export default function App() {
                 }`}
               >
                 <Moon className="h-3.5 w-3.5" />
-                <span>Studio Dark</span>
+                <span>Dark</span>
               </button>
             </div>
           </div>

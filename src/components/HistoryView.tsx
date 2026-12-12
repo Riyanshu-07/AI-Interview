@@ -93,18 +93,18 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     return (
       <div className="mx-auto max-w-[900px] px-6 py-16 text-center">
         <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-          No Assessment History Yet
+          No saved sessions yet
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Completed and active interview sessions, scores, and visual snapshots
-          will appear here once you start practicing.
+          Your finished and in-progress practice sessions, scores, and camera
+          checks will show up here.
         </p>
         <button
           type="button"
           onClick={onStartNew}
           className="mt-6 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
         >
-          <span>Start First Interview</span>
+          <span>Start an interview</span>
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
@@ -117,7 +117,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       <div className="mb-8 grid grid-cols-2 divide-y divide-slate-200 rounded-xl border border-slate-200/90 bg-white/90 backdrop-blur-md dark:divide-slate-800 dark:border-slate-800/80 dark:bg-slate-900/75 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         <div className="p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Total Sessions
+            Total sessions
           </p>
           <p className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-white tabular-nums">
             {stats.totalSessions}
@@ -133,7 +133,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         </div>
         <div className="p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Average Score
+            Average score
           </p>
           <p className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-white tabular-nums">
             {stats.avgScore}/100
@@ -141,7 +141,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         </div>
         <div className="p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Questions Answered
+            Questions answered
           </p>
           <p className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-white tabular-nums">
             {stats.totalAnswers}
@@ -165,9 +165,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
           {(
             [
-              { id: 'all', label: 'All Sessions' },
+              { id: 'all', label: 'All sessions' },
               { id: 'completed', label: 'Completed' },
-              { id: 'active', label: 'In Progress' },
+              { id: 'active', label: 'In progress' },
             ] as const
           ).map((tab) => (
             <button
@@ -191,7 +191,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75 lg:col-span-5">
           <div className="border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Saved Sessions ({filteredSessions.length})
+              Saved sessions ({filteredSessions.length})
             </h2>
           </div>
           {filteredSessions.length === 0 ? (
@@ -228,7 +228,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       </p>
                       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                         #{s.sessionId} · {s.difficulty} ·{' '}
-                        {s.completed ? 'Completed' : 'In Progress'}
+                        {s.completed ? 'Completed' : 'In progress'}
                         {s.createdAt
                           ? ` · ${new Date(s.createdAt).toLocaleDateString()}`
                           : ''}
@@ -263,7 +263,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 <div>
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Session #{selectedSession.sessionId} ·{' '}
-                    {selectedSession.completed ? 'Completed' : 'In Progress'} ·{' '}
+                    {selectedSession.completed ? 'Completed' : 'In progress'} ·{' '}
                     {selectedSession.difficulty}
                   </p>
                   <h2 className="mt-1 text-xl font-semibold text-slate-900 dark:text-white">
@@ -276,15 +276,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 whitespace-nowrap"
                 >
                   {selectedSession.completed
-                    ? 'Open in Room'
-                    : 'Resume Interview'}
+                    ? 'Open session'
+                    : 'Resume interview'}
                 </button>
               </div>
 
               {selectedSession.evaluations.length > 0 && (
                 <div className="mt-5 border-b border-slate-100 pb-5 dark:border-slate-800">
                   <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
-                    Score & Difficulty Progression
+                    Score & difficulty trend
                   </h3>
                   <ScoreTrendChart
                     evaluations={selectedSession.evaluations}
@@ -330,7 +330,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         </div>
                       ) : (
                         <p className="mt-2 text-xs italic text-slate-400 dark:text-slate-500">
-                          Awaiting candidate response.
+                          Not answered yet.
                         </p>
                       )}
 
@@ -365,7 +365,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               {selectedSession.visualAnalyses.length > 0 && (
                 <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    Camera Snapshots ({selectedSession.visualAnalyses.length})
+                    Camera checks ({selectedSession.visualAnalyses.length})
                   </h3>
                   <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {selectedSession.visualAnalyses.slice(-4).map((va, idx) => (

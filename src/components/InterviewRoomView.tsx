@@ -424,18 +424,17 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
     return (
       <div className="mx-auto max-w-[900px] px-6 py-16 text-center">
         <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-          No Active Interview Session
+          No active interview session
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Configure a candidate role and starting difficulty to launch a live
-          adaptive session.
+          Enter your name and target role on the setup page to start a session.
         </p>
         <button
           type="button"
           onClick={onGoToSetup}
           className="mt-6 inline-flex items-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
         >
-          Go to Practice Setup
+          Go to setup
         </button>
       </div>
     );
@@ -448,18 +447,18 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
     return (
       <div className="mx-auto max-w-[900px] px-6 py-16 text-center">
         <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-          Session #{session.sessionId} Has No Questions
+          Session #{session.sessionId} has no saved questions
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          This legacy record does not have saved questions yet. Start a new
-          adaptive interview session to practice.
+          This older record doesn&apos;t have saved questions yet. Start a new
+          session to practice.
         </p>
         <button
           type="button"
           onClick={onGoToSetup}
           className="mt-6 inline-flex items-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
         >
-          Go to Practice Setup
+          Go to setup
         </button>
       </div>
     );
@@ -489,7 +488,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
   const hudStatus = (() => {
     if (!latestVisual) {
       return {
-        label: 'Viewfinder Ready',
+        label: 'Camera ready',
         nominal: true,
       };
     }
@@ -500,7 +499,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
       latestVisual.faceAnalysis.gazeDirection === 'approximately_center';
     if (levelPosture && centerGaze) {
       return {
-        label: 'Center Gaze · Level Posture',
+        label: 'Looking at screen · Level shoulders',
         nominal: true,
       };
     }
@@ -547,12 +546,12 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                 {isZenActive ? (
                   <>
                     <LayoutPanelLeft className="h-3.5 w-3.5" />
-                    <span>Show Evaluation Deck</span>
+                    <span>Show feedback</span>
                   </>
                 ) : (
                   <>
                     <EyeOff className="h-3.5 w-3.5" />
-                    <span>Zen Focus</span>
+                    <span>Focus mode</span>
                   </>
                 )}
               </button>
@@ -560,7 +559,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
 
             {averageScore !== null && !isZenActive && (
               <span className="font-mono text-xs font-medium text-slate-700 dark:text-slate-300 tabular-nums">
-                Running Avg: {averageScore}/100
+                Avg: {averageScore}/100
               </span>
             )}
             <span
@@ -573,8 +572,8 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
               {session.completed
                 ? 'Completed'
                 : isZenActive
-                  ? 'Zen Focus · Scores Hidden'
-                  : 'Active Session'}
+                  ? 'Focus mode · Feedback hidden'
+                  : 'In progress'}
             </span>
           </div>
         </div>
@@ -635,21 +634,21 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
               <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-5 w-5" />
                 <span className="text-sm font-semibold">
-                  Interview Session Completed
+                  Session completed
                 </span>
               </div>
               <h2 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
-                Assessment Ready for {session.candidateName}
+                Summary for {session.candidateName}
               </h2>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                 {latestEvaluation?.completionReason ||
-                  'Sufficient evidence collected across adaptive questions.'}
+                  'All questions in this session are complete.'}
               </p>
 
               <div className="mt-6 grid grid-cols-3 divide-x divide-slate-200 rounded-lg border border-slate-200 bg-slate-50/90 py-4 text-center dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950/80">
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Overall Score
+                    Average score
                   </p>
                   <p className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-white tabular-nums">
                     {averageScore ?? 0}/100
@@ -665,7 +664,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                 </div>
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Final Level
+                    Final difficulty
                   </p>
                   <p className="mt-1 text-base font-semibold text-slate-900 dark:text-white">
                     {session.difficulty}
@@ -689,14 +688,14 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                   onClick={onGoToHistory}
                   className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 whitespace-nowrap"
                 >
-                  Open Detailed Report
+                  View full summary
                 </button>
                 <button
                   type="button"
                   onClick={onGoToSetup}
                   className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
                 >
-                  Start Another Interview
+                  Start new interview
                 </button>
               </div>
             </motion.div>
@@ -729,10 +728,10 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                   )}
                   <span>
                     {isLoadingAudio
-                      ? 'Synthesizing...'
+                      ? 'Loading audio...'
                       : isPlayingAudio
-                        ? 'Stop Audio'
-                        : 'Listen to Question'}
+                        ? 'Stop audio'
+                        : 'Read question aloud'}
                   </span>
                 </button>
               </div>
@@ -762,7 +761,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                     htmlFor="candidate-answer"
                     className="text-sm font-medium text-slate-700 dark:text-slate-200"
                   >
-                    Your Response
+                    Your answer
                   </label>
                   <button
                     type="button"
@@ -778,7 +777,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                       <>
                         <Square className="h-3.5 w-3.5 fill-current" />
                         <span className="font-mono tabular-nums">
-                          Stop & Transcribe · {formatDurationClock(recordingSec)}
+                          Stop & transcribe · {formatDurationClock(recordingSec)}
                         </span>
                       </>
                     ) : isTranscribing ? (
@@ -789,7 +788,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                     ) : (
                       <>
                         <Mic className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-                        <span>Record Voice Answer</span>
+                        <span>Record voice</span>
                       </>
                     )}
                   </button>
@@ -861,13 +860,13 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                     {isSubmitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Evaluating & Adapting...</span>
+                        <span>Evaluating...</span>
                       </>
                     ) : (
                       <>
                         <Send className="h-4 w-4" />
                         <span>
-                          {isZenActive ? 'Submit & Reveal Feedback' : 'Submit Answer'}
+                          {isZenActive ? 'Submit & show feedback' : 'Submit answer'}
                         </span>
                       </>
                     )}
@@ -877,15 +876,15 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
             </div>
           )}
 
-          {/* Candidate Camera Stage with Broadcast Viewfinder HUD */}
+          {/* Candidate Camera Stage */}
           <div className="rounded-xl border border-slate-200/90 bg-white/90 p-6 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Camera & Visual Delivery Check
+                  Camera & posture check
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Studio viewfinder inspects shoulder posture and gaze alignment.
+                  Checks shoulder alignment and gaze from camera snapshots.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -905,7 +904,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                     <span>
                       {isRequestingPerms
                         ? 'Requesting...'
-                        : 'Allow Camera & Mic'}
+                        : 'Allow camera & mic'}
                     </span>
                   </button>
                 )}
@@ -931,7 +930,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                       ) : (
                         <Eye className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
                       )}
-                      <span>Analyze Frame</span>
+                      <span>Check frame</span>
                     </button>
                   </>
                 )}
@@ -943,12 +942,12 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                   {cameraEnabled ? (
                     <>
                       <CameraOff className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
-                      <span>Disable Camera</span>
+                      <span>Turn off camera</span>
                     </>
                   ) : (
                     <>
                       <Camera className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-                      <span>Enable Camera</span>
+                      <span>Turn on camera</span>
                     </>
                   )}
                 </button>
@@ -1011,11 +1010,11 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                 <div className="flex aspect-video w-full flex-col items-center justify-center px-4 text-center text-slate-300">
                   <Camera className="h-7 w-7 text-slate-400" />
                   <p className="mt-2 text-sm font-medium text-white">
-                    Camera Preview Off
+                    Camera is off
                   </p>
                   <p className="mt-1 max-w-sm text-xs text-slate-400">
-                    Enable your camera to activate the studio viewfinder, posture
-                    ring, and gaze alignment checks.
+                    Turn on your camera to check shoulder posture and screen gaze
+                    during your answer.
                   </p>
                 </div>
               )}
@@ -1024,14 +1023,14 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
           </div>
         </div>
 
-        {/* Right Zone: Live Evaluation & Behavioral Deck (hidden in Zen Focus) */}
+        {/* Right Zone: Feedback & History (hidden in Focus mode) */}
         {!isZenActive && (
           <div className="space-y-6 lg:col-span-5">
-            {/* Latest Rubric Evaluation */}
+            {/* Latest Feedback */}
             <div className="rounded-xl border border-slate-200/90 bg-white/90 p-6 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Latest Answer Evaluation
+                  Latest feedback
                 </h3>
                 {latestEvaluation && (
                   <span className="font-mono text-sm font-semibold text-blue-700 dark:text-sky-400 tabular-nums">
@@ -1042,8 +1041,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
 
               {!latestEvaluation ? (
                 <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                  Submit your answer to Question 1 to see relevance, technical
-                  accuracy, keyword highlights, and ideal answer framing.
+                  Answer Question 1 to see your score, feedback, and key terms.
                 </p>
               ) : (
                 <div className="mt-4 space-y-4">
@@ -1067,7 +1065,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                     <div>
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-600 dark:text-slate-400">
-                          Technical Accuracy
+                          Technical accuracy
                         </span>
                         <span className="font-mono font-medium text-slate-900 dark:text-slate-100 tabular-nums">
                           {latestEvaluation.technicalAccuracy}%
@@ -1091,7 +1089,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                   {latestAnswerText && (
                     <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
                       <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        Submitted Response & Keyword Breakdown
+                        Your answer
                       </p>
                       <HighlightedAnswer
                         answerText={latestAnswerText}
@@ -1117,7 +1115,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
 
                   <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
                     <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                      Areas to Improve
+                      Areas to improve
                     </p>
                     <ul className="mt-1.5 space-y-1 text-sm text-slate-700 dark:text-slate-300">
                       {latestEvaluation.improvements.map((imp, idx) => (
@@ -1127,7 +1125,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                   </div>
 
                   <div className="border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    Adaptive Decision: Recommended{' '}
+                    Next difficulty:{' '}
                     <span className="font-medium text-slate-800 dark:text-slate-200">
                       {latestEvaluation.nextDifficulty}
                     </span>{' '}
@@ -1137,11 +1135,11 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
               )}
             </div>
 
-            {/* Live Score Trajectory */}
+            {/* Live Score Trend */}
             {!session.completed && session.evaluations.length >= 2 && (
               <div className="rounded-xl border border-slate-200/90 bg-white/90 p-6 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75">
                 <h3 className="mb-3 text-base font-semibold text-slate-900 dark:text-white">
-                  Score Trajectory
+                  Score trend
                 </h3>
                 <ScoreTrendChart
                   evaluations={session.evaluations}
@@ -1155,7 +1153,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
             <div className="rounded-xl border border-slate-200/90 bg-white/90 p-6 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Visual & Posture Indicators
+                  Posture & gaze checks
                 </h3>
                 {latestVisual && (
                   <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -1170,8 +1168,8 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
 
               {!latestVisual ? (
                 <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                  Enable your camera and click Analyze Frame to inspect shoulder
-                  alignment and gaze cues.
+                  Turn on your camera and click Check frame to inspect shoulder
+                  alignment and gaze.
                 </p>
               ) : (
                 <div className="mt-4 space-y-3 text-sm">
@@ -1190,7 +1188,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                   </div>
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
                     <span className="text-slate-600 dark:text-slate-400">
-                      Gaze Direction
+                      Gaze direction
                     </span>
                     <span className="font-medium text-slate-900 dark:text-slate-100">
                       {latestVisual.faceAnalysis.gazeDirection.replaceAll(
@@ -1201,7 +1199,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
                   </div>
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
                     <span className="text-slate-600 dark:text-slate-400">
-                      Face & Shoulders
+                      Face & shoulders
                     </span>
                     <span className="font-medium text-slate-900 dark:text-slate-100">
                       {latestVisual.faceAnalysis.detected
@@ -1224,7 +1222,7 @@ export const InterviewRoomView: React.FC<InterviewRoomViewProps> = ({
             {session.evaluations.length > 0 && (
               <div className="rounded-xl border border-slate-200/90 bg-white/90 p-6 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/75">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Session Question Log
+                  Question history
                 </h3>
                 <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
                   {session.evaluations.map((ev, idx) => (

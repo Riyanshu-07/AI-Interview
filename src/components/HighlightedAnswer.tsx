@@ -113,8 +113,8 @@ export const HighlightedAnswer: React.FC<HighlightedAnswerProps> = ({
             >
               <span>
                 {showIdeal
-                  ? 'Hide Ideal Framing'
-                  : 'How a Senior Engineer Would Frame This'}
+                  ? 'Hide sample answer'
+                  : 'Show sample answer'}
               </span>
               {showIdeal ? (
                 <ChevronUp className="h-3.5 w-3.5" />
@@ -136,7 +136,7 @@ export const HighlightedAnswer: React.FC<HighlightedAnswerProps> = ({
             className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-slate-300"
           >
             <p className="mb-1 font-semibold text-blue-800 dark:text-sky-300">
-              Ideal Answer Structure
+              Sample strong answer
             </p>
             <p>{idealAnswerOutline}</p>
           </motion.div>
