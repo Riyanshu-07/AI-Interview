@@ -94,3 +94,21 @@ npm test         # Runs unit tests
 npm run lint     # Runs tsc --noEmit
 npm run build    # Builds dist/
 ```
+
+---
+
+## API Endpoints (Java Spring Boot `/api`)
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/interviews/ai-health` | Verify Java backend and Python FastAPI service readiness |
+| `POST` | `/api/interview-sessions/start` | Create an interview session and generate the opening question |
+| `GET` | `/api/interview-sessions` | List saved interview sessions |
+| `GET` | `/api/interview-sessions/{sessionId}` | Retrieve session turns, rubric evaluations, and final report |
+| `DELETE` | `/api/interview-sessions/{sessionId}` | Delete a saved interview session |
+| `GET` | `/api/interview-sessions/{sessionId}/question` | Fetch the current active question for an in-progress session |
+| `POST` | `/api/interview-sessions/{sessionId}/answer` | Grade an answer across five categories and adapt the next question |
+| `POST` | `/api/interview-sessions/{sessionId}/complete` | Finalize the session and build the summary report |
+| `GET` | `/api/interview-sessions/{sessionId}/audio` | Synthesize interviewer question speech as WAV audio |
+| `POST` | `/api/interview-sessions/{sessionId}/transcribe` | Transcribe a candidate audio recording chunk |
+| `POST` | `/api/interview-sessions/{sessionId}/visual` | Analyze webcam framing for posture and gaze alignment |

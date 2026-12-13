@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Full interview session aggregate returned to the frontend workspace.
+ */
 public class InterviewSession {
     private Long sessionId;
     private String candidateName;

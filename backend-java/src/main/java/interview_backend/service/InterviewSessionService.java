@@ -468,11 +468,19 @@ public class InterviewSessionService {
         cfg.setExperienceLevel(EXPERIENCE_LEVELS.contains(exp) ? exp : "MID");
         String type = input.getInterviewType() != null ? input.getInterviewType().trim().toUpperCase() : "TECHNICAL";
         cfg.setInterviewType(INTERVIEW_TYPES.contains(type) ? type : "TECHNICAL");
-        cfg.setTargetQuestionCount(Math.max(3, Math.min(10, input.getTargetQuestionCount())));
-        cfg.setDurationMinutes(Math.max(10, Math.min(45, input.getDurationMinutes())));
+        cfg.setTargetQuestionCount(clampTargetQuestionCount(input.getTargetQuestionCount()));
+        cfg.setDurationMinutes(clampDurationMinutes(input.getDurationMinutes()));
         cfg.setProgrammingLanguage(input.getProgrammingLanguage());
         cfg.setJobDescription(input.getJobDescription());
         return cfg;
+    }
+
+    private int clampTargetQuestionCount(int count) {
+        return Math.max(3, Math.min(10, count));
+    }
+
+    private int clampDurationMinutes(int minutes) {
+        return Math.max(10, Math.min(45, minutes));
     }
 
     private String normalizeDifficulty(String raw) {

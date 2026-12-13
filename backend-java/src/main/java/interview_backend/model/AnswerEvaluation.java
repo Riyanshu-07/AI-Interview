@@ -5,6 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Structured multi-category evaluation returned for each candidate response.
+ */
 public class AnswerEvaluation {
     private int questionNumber;
     private int score;

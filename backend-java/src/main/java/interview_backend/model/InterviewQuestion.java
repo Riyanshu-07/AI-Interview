@@ -1,5 +1,8 @@
 package interview_backend.model;
 
+/**
+ * Single interview prompt generated for a specific session turn and difficulty.
+ */
 public class InterviewQuestion {
     private int questionNumber;
     private String role;

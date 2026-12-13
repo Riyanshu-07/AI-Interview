@@ -5,6 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Aggregated post-interview summary across all evaluated answers and optional visual checks.
+ */
 public class SessionFinalReport {
     private int overallScore;
     private Map<String, Integer> categoryAverages = new LinkedHashMap<>();

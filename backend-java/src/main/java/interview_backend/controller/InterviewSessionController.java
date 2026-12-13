@@ -16,6 +16,9 @@ import reactor.core.publisher.Mono;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * REST controller exposing adaptive interview session, evaluation, speech, and visual framing APIs.
+ */
 @RestController
 @RequestMapping("/api")
 public class InterviewSessionController {

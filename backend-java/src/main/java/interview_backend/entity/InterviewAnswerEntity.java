@@ -2,6 +2,9 @@ package interview_backend.entity;
 
 import jakarta.persistence.*;
 
+/**
+ * JPA entity mapped to the {@code interview_answers} PostgreSQL table.
+ */
 @Entity
 @Table(name = "interview_answers")
 public class InterviewAnswerEntity {

@@ -1,5 +1,8 @@
 package interview_backend.model;
 
+/**
+ * Candidate configuration controlling experience level, interview type, length, and duration.
+ */
 public class InterviewConfig {
     private String experienceLevel = "MID";
     private String interviewType = "TECHNICAL";

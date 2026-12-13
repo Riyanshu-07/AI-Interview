@@ -86,3 +86,16 @@ test('resolveCompletionBounds enforces minimum, target, and maximum question lim
     'Maximum interview question limit reached.'
   );
 });
+
+test('parsePositiveIntId rejects decimal and floating-point values', () => {
+  assert.equal(parsePositiveIntId('12.5'), null);
+  assert.equal(parsePositiveIntId(12.5), null);
+  assert.equal(parsePositiveIntId(' 77 '), 77);
+});
+
+test('clampQuestionCount and clampDurationMinutes use fallbacks on non-numeric input', () => {
+  assert.equal(clampQuestionCount(undefined), 5);
+  assert.equal(clampQuestionCount('invalid', 7), 7);
+  assert.equal(clampDurationMinutes(undefined), 20);
+  assert.equal(clampDurationMinutes('invalid', 30), 30);
+});

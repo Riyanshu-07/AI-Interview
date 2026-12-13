@@ -7,6 +7,9 @@ import jakarta.persistence.Table;
 
 import java.time.OffsetDateTime;
 
+/**
+ * JPA entity mapped to the {@code interview_sessions} PostgreSQL table.
+ */
 @Entity
 @Table(name = "interview_sessions")
 public class InterviewSessionEntity {

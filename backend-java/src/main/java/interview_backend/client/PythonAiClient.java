@@ -14,6 +14,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Reactive HTTP client bridging the Spring Boot backend with the Python FastAPI AI service.
+ * Dispatches JSON evaluation requests as well as multipart audio and camera frame payloads.
+ */
 @Component
 public class PythonAiClient {
 

@@ -127,6 +127,7 @@ class VisualSchema(BaseModel):
 
 @app.get("/health")
 def health_check():
+    """Return active Gemini model configuration and readiness status."""
     return {
         "status": "Python AI service is running",
         "text_model": TEXT_MODEL,
@@ -138,6 +139,7 @@ def health_check():
 
 @app.post("/interview/start")
 def start_adaptive_interview(request: StartInterviewRequest):
+    """Generate the opening question tailored to role, experience level, and difficulty."""
     if not request.role.strip():
         raise HTTPException(status_code=400, detail="Job role is required")
 
@@ -182,6 +184,7 @@ def start_adaptive_interview(request: StartInterviewRequest):
 
 @app.post("/interview/submit-answer")
 def submit_adaptive_answer(request: AdaptiveAnswerRequest):
+    """Score a candidate answer across five rubric dimensions and return the adaptive next step."""
     if request.question_number > MAX_QUESTIONS:
         raise HTTPException(status_code=400, detail="Maximum question limit reached")
 
@@ -245,6 +248,7 @@ def submit_adaptive_answer(request: AdaptiveAnswerRequest):
 
 @app.post("/analyze/chunk")
 async def transcribe_audio_chunk(chunk: UploadFile = File(...)):
+    """Transcribe an uploaded audio recording chunk into a verbatim candidate transcript."""
     data = await chunk.read()
     if not data:
         raise HTTPException(status_code=400, detail="Audio recording cannot be empty")
@@ -270,6 +274,7 @@ async def transcribe_audio_chunk(chunk: UploadFile = File(...)):
 
 @app.post("/synthesize/speech")
 def synthesize_speech(request: SpeechRequest):
+    """Convert interviewer prompt text into 24 kHz mono WAV audio."""
     client = get_ai_client()
     response = client.models.generate_content(
         model=TTS_MODEL,
@@ -314,6 +319,7 @@ async def analyze_visual_frame(
     width: int = Form(640),
     height: int = Form(480),
 ):
+    """Inspect a single webcam frame for visible posture and gaze framing alignment only."""
     data = await frame.read()
     if not data:
         raise HTTPException(status_code=400, detail="Camera frame cannot be empty")
