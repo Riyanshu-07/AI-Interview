@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+backend-java/target/
+ai-service-python/.venv/
+ai-service-python/__pycache__/
+data/sessions.json
