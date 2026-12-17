@@ -124,6 +124,8 @@ function getSupabase(): SupabaseClient {
 
 const hotSessionCache = new Map<number, InterviewSession>();
 let cachedMaxSessionId: number | null = null;
+let supportsExtendedAnswerCols: boolean | null = null;
+let supportsResumeSummaryCol: boolean | null = null;
 
 function cacheSession(session: InterviewSession): void {
   hotSessionCache.set(session.sessionId, session);
@@ -526,18 +528,28 @@ export async function createSessionRecord(
 
   const supabase = getSupabase();
   const encodedResume = encodeResumeEnvelope(session);
-  let { error: sessionErr } = await supabase.from('interview_sessions').insert({
-    session_id: session.sessionId,
-    candidate_name: session.candidateName,
-    role: session.role,
-    difficulty: session.difficulty,
-    resume_summary: encodedResume,
-    current_question_index: session.currentQuestionIndex,
-    completed: session.completed,
-    created_at: session.createdAt,
-  });
+  let sessionErr: { message: string } | null = null;
 
-  if (sessionErr && sessionErr.message.includes('schema cache')) {
+  if (supportsResumeSummaryCol !== false) {
+    const res = await supabase.from('interview_sessions').insert({
+      session_id: session.sessionId,
+      candidate_name: session.candidateName,
+      role: session.role,
+      difficulty: session.difficulty,
+      resume_summary: encodedResume,
+      current_question_index: session.currentQuestionIndex,
+      completed: session.completed,
+      created_at: session.createdAt,
+    });
+    sessionErr = res.error;
+    if (!sessionErr) {
+      supportsResumeSummaryCol = true;
+    } else if (sessionErr.message.includes('schema cache')) {
+      supportsResumeSummaryCol = false;
+    }
+  }
+
+  if (supportsResumeSummaryCol === false) {
     const retry = await supabase.from('interview_sessions').insert({
       session_id: session.sessionId,
       candidate_name: session.candidateName,
@@ -587,26 +599,36 @@ export async function saveAnswerEvaluationRecord(
   const supabase = getSupabase();
 
   const insertAnswer = async () => {
-    let { error: ansErr } = await supabase.from('interview_answers').insert({
-      session_id: session.sessionId,
-      question_number: evaluation.questionNumber,
-      answer: answerText,
-      score: evaluation.score,
-      relevance: evaluation.relevance,
-      technical_accuracy: evaluation.technicalAccuracy,
-      strengths: evaluation.strengths,
-      improvements: evaluation.improvements,
-      feedback: evaluation.feedback,
-      suggested_difficulty: evaluation.suggestedDifficulty,
-      next_difficulty: evaluation.nextDifficulty,
-      completed: evaluation.completed,
-      completion_reason: evaluation.completionReason,
-      highlighted_keywords: evaluation.highlightedKeywords ?? [],
-      missing_concepts: evaluation.missingConcepts ?? [],
-      ideal_answer_outline: evaluation.idealAnswerOutline ?? null,
-    });
+    let ansErr: { message: string } | null = null;
 
-    if (ansErr && ansErr.message.includes('schema cache')) {
+    if (supportsExtendedAnswerCols !== false) {
+      const fullRes = await supabase.from('interview_answers').insert({
+        session_id: session.sessionId,
+        question_number: evaluation.questionNumber,
+        answer: answerText,
+        score: evaluation.score,
+        relevance: evaluation.relevance,
+        technical_accuracy: evaluation.technicalAccuracy,
+        strengths: evaluation.strengths,
+        improvements: evaluation.improvements,
+        feedback: evaluation.feedback,
+        suggested_difficulty: evaluation.suggestedDifficulty,
+        next_difficulty: evaluation.nextDifficulty,
+        completed: evaluation.completed,
+        completion_reason: evaluation.completionReason,
+        highlighted_keywords: evaluation.highlightedKeywords ?? [],
+        missing_concepts: evaluation.missingConcepts ?? [],
+        ideal_answer_outline: evaluation.idealAnswerOutline ?? null,
+      });
+      ansErr = fullRes.error;
+      if (!ansErr) {
+        supportsExtendedAnswerCols = true;
+      } else if (ansErr.message.includes('schema cache')) {
+        supportsExtendedAnswerCols = false;
+      }
+    }
+
+    if (supportsExtendedAnswerCols === false) {
       const retryBase = await supabase.from('interview_answers').insert({
         session_id: session.sessionId,
         question_number: evaluation.questionNumber,
@@ -657,17 +679,27 @@ export async function saveAnswerEvaluationRecord(
 
   const updateSession = async () => {
     const encodedResume = encodeResumeEnvelope(session);
-    let { error: updateErr } = await supabase
-      .from('interview_sessions')
-      .update({
-        difficulty: session.difficulty,
-        current_question_index: session.currentQuestionIndex,
-        completed: session.completed,
-        resume_summary: encodedResume,
-      })
-      .eq('session_id', session.sessionId);
+    let updateErr: { message: string } | null = null;
 
-    if (updateErr && updateErr.message.includes('schema cache')) {
+    if (supportsResumeSummaryCol !== false) {
+      const fullUpdate = await supabase
+        .from('interview_sessions')
+        .update({
+          difficulty: session.difficulty,
+          current_question_index: session.currentQuestionIndex,
+          completed: session.completed,
+          resume_summary: encodedResume,
+        })
+        .eq('session_id', session.sessionId);
+      updateErr = fullUpdate.error;
+      if (!updateErr) {
+        supportsResumeSummaryCol = true;
+      } else if (updateErr.message.includes('schema cache')) {
+        supportsResumeSummaryCol = false;
+      }
+    }
+
+    if (supportsResumeSummaryCol === false) {
       const retry = await supabase
         .from('interview_sessions')
         .update({

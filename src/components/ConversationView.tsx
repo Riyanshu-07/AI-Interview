@@ -204,7 +204,10 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioBufferSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const recordingStartMsRef = useRef<number | null>(null);
+  const audioBlobCacheRef = useRef<Map<string, Blob>>(new Map());
   const audioBlobUrlCacheRef = useRef<Map<string, string>>(new Map());
   const autoPlayedKeyRef = useRef<string>('');
 
@@ -289,12 +292,40 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
     setCameraEnabled(false);
   }, []);
 
+  const stopSpeechSynthesis = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  const stopAllQuestionAudio = useCallback(() => {
+    stopSpeechSynthesis();
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.onended = null;
+      audioPlayerRef.current.onerror = null;
+      audioPlayerRef.current.pause();
+      audioPlayerRef.current.currentTime = 0;
+    }
+    if (audioBufferSourceRef.current) {
+      try {
+        audioBufferSourceRef.current.onended = null;
+        audioBufferSourceRef.current.stop();
+      } catch {
+        // already stopped
+      }
+      audioBufferSourceRef.current = null;
+    }
+  }, [stopSpeechSynthesis]);
+
   useEffect(() => {
     const urlCache = audioBlobUrlCacheRef.current;
+    const blobCache = audioBlobCacheRef.current;
     return () => {
       stopCamera();
-      if (audioPlayerRef.current) {
-        audioPlayerRef.current.pause();
+      stopAllQuestionAudio();
+      if (audioContextRef.current) {
+        void audioContextRef.current.close().catch(() => {});
+        audioContextRef.current = null;
       }
       if (
         mediaRecorderRef.current &&
@@ -304,8 +335,9 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
       }
       urlCache.forEach((url) => URL.revokeObjectURL(url));
       urlCache.clear();
+      blobCache.clear();
     };
-  }, [stopCamera]);
+  }, [stopAllQuestionAudio, stopCamera]);
 
   useEffect(() => {
     if (cameraEnabled && videoRef.current && cameraStreamRef.current) {
@@ -313,42 +345,180 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
     }
   }, [cameraEnabled, showCameraDrawer]);
 
+  const speakWithBrowserFallback = useCallback(
+    (text: string, questionNumber: number): boolean => {
+      if (
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window) ||
+        typeof SpeechSynthesisUtterance === 'undefined'
+      ) {
+        return false;
+      }
+
+      const cleanText = text
+        .replace(/```[\s\S]*?```/g, ' code snippet ')
+        .replace(/[`*_#>-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!cleanText) return false;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      const voices = window.speechSynthesis.getVoices();
+      const englishVoice =
+        voices.find((v) => v.lang.toLowerCase().startsWith('en') && v.localService) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+      if (englishVoice) {
+        utterance.voice = englishVoice;
+      }
+      utterance.lang = 'en-US';
+      utterance.rate = 0.98;
+      utterance.onend = () => {
+        setPlayingQuestionNum((prev) => (prev === questionNumber ? null : prev));
+      };
+      utterance.onerror = () => {
+        setPlayingQuestionNum((prev) => (prev === questionNumber ? null : prev));
+      };
+      setPlayingQuestionNum(questionNumber);
+      window.speechSynthesis.speak(utterance);
+      return true;
+    },
+    []
+  );
+
+  const playBlobViaAudioContext = useCallback(
+    async (wavBlob: Blob, questionNumber: number): Promise<boolean> => {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return false;
+
+      if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
+        audioContextRef.current = new AudioCtx();
+      }
+      const ctx = audioContextRef.current;
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+
+      const arrayBuf = await wavBlob.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+      const source = ctx.createBufferSource();
+      source.buffer = decoded;
+      source.connect(ctx.destination);
+      source.onended = () => {
+        if (audioBufferSourceRef.current === source) {
+          audioBufferSourceRef.current = null;
+        }
+        setPlayingQuestionNum((prev) => (prev === questionNumber ? null : prev));
+      };
+      audioBufferSourceRef.current = source;
+      setPlayingQuestionNum(questionNumber);
+      source.start(0);
+      return true;
+    },
+    []
+  );
+
   const handlePlayQuestionAudio = useCallback(
-    async (questionNumber: number) => {
+    async (questionNumber: number, isAutoPlay = false) => {
       if (!session) return;
-      if (playingQuestionNum === questionNumber && audioPlayerRef.current) {
-        audioPlayerRef.current.pause();
-        audioPlayerRef.current.currentTime = 0;
+      if (playingQuestionNum === questionNumber) {
+        stopAllQuestionAudio();
         setPlayingQuestionNum(null);
         return;
       }
 
-      if (audioPlayerRef.current) {
-        audioPlayerRef.current.pause();
+      stopAllQuestionAudio();
+      setPlayingQuestionNum(null);
+      setErrorMsg(null);
+
+      // Unlock audio contexts synchronously during user click for Safari / iOS
+      if (!isAutoPlay && typeof window !== 'undefined') {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (AudioCtx) {
+          if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
+            audioContextRef.current = new AudioCtx();
+          }
+          if (audioContextRef.current.state === 'suspended') {
+            void audioContextRef.current.resume().catch(() => {});
+          }
+        }
+        if (!audioPlayerRef.current) {
+          audioPlayerRef.current = new Audio();
+        }
       }
 
-      setErrorMsg(null);
       const qIdx = questionNumber - 1;
+      const questionText = session.questions[qIdx]?.question ?? '';
       const cacheKey = `${session.sessionId}:${qIdx}`;
+      let wavBlob = audioBlobCacheRef.current.get(cacheKey);
       let url = audioBlobUrlCacheRef.current.get(cacheKey);
 
       try {
-        if (!url) {
+        if (!wavBlob || !url) {
           setLoadingAudioNum(questionNumber);
-          const wavBlob = await fetchQuestionAudio(session.sessionId);
+          wavBlob = await fetchQuestionAudio(session.sessionId, qIdx);
+          if (!wavBlob || wavBlob.size === 0) {
+            throw new Error('Generated audio was empty.');
+          }
           url = URL.createObjectURL(wavBlob);
+          audioBlobCacheRef.current.set(cacheKey, wavBlob);
           audioBlobUrlCacheRef.current.set(cacheKey, url);
         }
-        const audio = new Audio(url);
+
+        const audio = audioPlayerRef.current ?? new Audio();
         audioPlayerRef.current = audio;
+        audio.preload = 'auto';
+        audio.src = url;
         audio.onended = () => setPlayingQuestionNum(null);
         audio.onerror = () => {
-          setPlayingQuestionNum(null);
-          setErrorMsg('Could not play generated audio for this question.');
+          void playBlobViaAudioContext(wavBlob!, questionNumber)
+            .then((ok) => {
+              if (ok) return;
+              setPlayingQuestionNum(null);
+              if (!questionText || !speakWithBrowserFallback(questionText, questionNumber)) {
+                setErrorMsg('Could not play generated audio for this question.');
+              }
+            })
+            .catch(() => {
+              setPlayingQuestionNum(null);
+              if (!questionText || !speakWithBrowserFallback(questionText, questionNumber)) {
+                setErrorMsg('Could not play generated audio for this question.');
+              }
+            });
         };
-        await audio.play();
-        setPlayingQuestionNum(questionNumber);
+
+        try {
+          await audio.play();
+          setPlayingQuestionNum(questionNumber);
+        } catch (playErr) {
+          const isNotAllowed =
+            playErr instanceof DOMException && playErr.name === 'NotAllowedError';
+          if (isAutoPlay && isNotAllowed) {
+            return;
+          }
+          const playedViaCtx = await playBlobViaAudioContext(
+            wavBlob,
+            questionNumber
+          ).catch(() => false);
+          if (!playedViaCtx) {
+            throw playErr;
+          }
+        }
       } catch (err) {
+        const isNotAllowed =
+          err instanceof DOMException && err.name === 'NotAllowedError';
+        if (isAutoPlay && isNotAllowed) {
+          return;
+        }
+        if (questionText && speakWithBrowserFallback(questionText, questionNumber)) {
+          return;
+        }
         setErrorMsg(
           err instanceof Error ? err.message : 'Could not load question audio.'
         );
@@ -356,7 +526,13 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
         setLoadingAudioNum(null);
       }
     },
-    [playingQuestionNum, session]
+    [
+      playBlobViaAudioContext,
+      playingQuestionNum,
+      session,
+      speakWithBrowserFallback,
+      stopAllQuestionAudio,
+    ]
   );
 
   useEffect(() => {
@@ -372,7 +548,7 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
     autoPlayedKeyRef.current = activeQuestionKey;
     const activeQ = session.questions[session.currentQuestionIndex];
     if (activeQ) {
-      void handlePlayQuestionAudio(activeQ.questionNumber);
+      void handlePlayQuestionAudio(activeQ.questionNumber, true);
     }
   }, [
     activeQuestionKey,
@@ -494,6 +670,8 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
     }
 
     try {
+      stopAllQuestionAudio();
+      setPlayingQuestionNum(null);
       const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(audioStream);
       audioChunksRef.current = [];
@@ -621,10 +799,8 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
 
     setErrorMsg(null);
     setIsSubmitting(true);
-    if (audioPlayerRef.current) {
-      audioPlayerRef.current.pause();
-      setPlayingQuestionNum(null);
-    }
+    stopAllQuestionAudio();
+    setPlayingQuestionNum(null);
 
     const answerPayload = composerText.trim();
     try {
@@ -649,6 +825,8 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
     if (!session || session.completed || isEnding) return;
     setErrorMsg(null);
     setIsEnding(true);
+    stopAllQuestionAudio();
+    setPlayingQuestionNum(null);
     try {
       const completedSession = await completeInterview(session.sessionId);
       onSessionUpdated(completedSession);
