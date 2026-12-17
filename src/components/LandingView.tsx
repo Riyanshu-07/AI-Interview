@@ -1,13 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
-  Check,
-  Code2,
-  FileText,
+  Bookmark,
+  Camera,
+  CheckCircle2,
+  Cpu,
+  Database,
+  ExternalLink,
+  Layers,
+  Menu,
   Mic,
-  ShieldCheck,
+  Server,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import type { InterviewType } from '../types';
 
@@ -17,117 +23,129 @@ interface LandingViewProps {
   hasExistingSessions: boolean;
 }
 
-const FEATURES = [
-  {
-    title: 'Adaptive question engine',
-    description:
-      'Evaluates each response before generating the next question, stepping difficulty up or down and probing gaps without repeating topics.',
-    icon: SlidersHorizontal,
-    wide: true,
-  },
-  {
-    title: 'Multi-category scoring',
-    description:
-      'Breaks down technical knowledge, problem solving, communication, relevance, and conceptual depth with model answer outlines.',
-    icon: BarChart3,
-    wide: false,
-  },
-  {
-    title: 'Voice and audio workflow',
-    description:
-      'Listen to interviewer questions spoken aloud and record spoken answers with automatic transcription and pacing metrics.',
-    icon: Mic,
-    wide: false,
-  },
-  {
-    title: 'Resume & job description tailoring',
-    description:
-      'Upload a resume or paste a target job description so opening and follow-up questions reflect your real experience.',
-    icon: FileText,
-    wide: false,
-  },
-  {
-    title: 'Optional posture & gaze check',
-    description:
-      'Inspect shoulder alignment and screen gaze from webcam snapshots with transparent framing-only limitations.',
-    icon: ShieldCheck,
-    wide: false,
-  },
-];
-
-const HOW_IT_WORKS = [
-  {
-    step: '01.',
-    title: 'Configure the interview',
-    detail:
-      'Choose your role, experience level, interview type, difficulty, language, question count, and duration.',
-  },
-  {
-    step: '02.',
-    title: 'Respond one turn at a time',
-    detail:
-      'Answer by typing or recording your voice while tracking elapsed time, remaining budget, and speaking pace.',
-  },
-  {
-    step: '03.',
-    title: 'Review structured evaluation',
-    detail:
-      'See category scores, missed concepts, better framing approaches, and a senior-level sample answer.',
-  },
-  {
-    step: '04.',
-    title: 'Track skills over time',
-    detail:
-      'Inspect score trends, strongest areas, and recurring gaps across saved sessions in your performance dashboard.',
-  },
-];
-
-const CATEGORIES: {
+const INTERVIEW_PRESETS: {
   type: InterviewType;
   title: string;
-  description: string;
+  subtitle: string;
 }[] = [
   {
     type: 'TECHNICAL',
-    title: 'Technical Interview',
-    description:
-      'Architecture trade-offs, backend APIs, databases, debugging, and production reliability.',
+    title: 'Technical Round',
+    subtitle: 'APIs, databases, architecture & debugging',
   },
   {
     type: 'MIXED',
-    title: 'Coding & Mixed Loop',
-    description:
-      'Language-specific implementation, complexity reasoning, and technical problem solving.',
+    title: 'Mixed Full-Loop',
+    subtitle: 'Coding concepts & problem-solving follow-ups',
   },
   {
     type: 'BEHAVIORAL',
-    title: 'Behavioral Interview',
-    description:
-      'Structured STAR stories covering ownership, cross-team alignment, and conflict resolution.',
+    title: 'Behavioral Round',
+    subtitle: 'STAR-format leadership & conflict scenarios',
   },
   {
     type: 'HR',
-    title: 'HR & Screening',
-    description:
-      'Motivation, communication clarity, role alignment, and career trajectory questions.',
+    title: 'HR Screening',
+    subtitle: 'Role fit, communication & background clarity',
   },
 ];
 
-const USE_CASES = [
+const CORE_MODULES = [
   {
-    audience: 'Final-year students & new grads',
-    outcome:
-      'Turn textbook concepts into clear, structured verbal answers before campus and entry-level technical rounds.',
+    title: '1. Adaptive Question Engine',
+    detail:
+      'Supports Technical, HR, Behavioral, and Mixed interviews across Beginner, Intermediate, and Advanced difficulty with 3 to 10 configurable questions.',
+    meta: 'Resume & JD context · Non-repeating follow-ups',
+    icon: SlidersHorizontal,
   },
   {
-    audience: 'Engineers preparing to switch roles',
-    outcome:
-      'Practice senior system design, trade-off articulation, and job-description-specific follow-ups under a real timer.',
+    title: '2. 5-Category Answer Evaluation',
+    detail:
+      'Scores technical knowledge, problem solving, communication, relevance, and conceptual depth while listing strengths, improvements, and missing concepts.',
+    meta: 'Structured JSON rubric · Model answer outlines',
+    icon: CheckCircle2,
   },
   {
-    audience: 'Candidates refining spoken delivery',
-    outcome:
-      'Monitor words per minute, catch filler words, and compare your response structure against senior outlines.',
+    title: '3. Voice Recording & TTS Audio',
+    detail:
+      'Captures microphone answers in the browser, transcribes speech via /transcribe, plays AI-synthesized question audio, and measures speaking pace (WPM).',
+    meta: 'MediaRecorder API · Gemini 2.5 Flash Preview TTS',
+    icon: Mic,
+  },
+  {
+    title: '4. Webcam Posture & Gaze Check',
+    detail:
+      'Analyzes optional camera snapshots for shoulder alignment, face visibility, and screen gaze direction—strictly scoped to framing geometry only.',
+    meta: 'Optional snapshot check · Transparent limitations',
+    icon: Camera,
+  },
+  {
+    title: '5. Performance Dashboard',
+    detail:
+      'Aggregates completed interviews, total questions answered, average rubric scores, score trend charts, and recurring strengths or gaps from saved sessions.',
+    meta: 'Real session metrics · Trend visualization',
+    icon: BarChart3,
+  },
+  {
+    title: '6. History & Saved Question Bank',
+    detail:
+      'Search and resume past interviews, review full end-of-session reports, and bookmark key questions with ideal answer outlines for later revision.',
+    meta: 'Session persistence · Bookmarking',
+    icon: Bookmark,
+  },
+];
+
+const WORKFLOW_STEPS = [
+  {
+    step: '01.',
+    title: 'Configure Interview Parameters',
+    detail:
+      'Set target role, interview type, experience level, difficulty, language, duration, and optional resume or job description.',
+  },
+  {
+    step: '02.',
+    title: 'Answer via Text or Voice',
+    detail:
+      'Listen to the question aloud, type or record your spoken response, and optionally run a webcam posture/gaze framing check.',
+  },
+  {
+    step: '03.',
+    title: 'Review Rubric & Adaptive Follow-Up',
+    detail:
+      'Inspect per-turn scores, keyword highlights, and missed concepts while difficulty adjusts automatically for the next question.',
+  },
+  {
+    step: '04.',
+    title: 'Inspect Reports & Trends',
+    detail:
+      'Complete the session to generate a final report and track average performance over time in the dashboard.',
+  },
+];
+
+const ARCHITECTURE_LAYERS = [
+  {
+    layer: 'Frontend UI',
+    stack: 'React 19 · TypeScript · Vite · Tailwind CSS 4 · Lucide React',
+    role: 'Interactive interview studio, audio capture, webcam snapshots, and analytics views.',
+    icon: Layers,
+  },
+  {
+    layer: 'Primary Backend (PBL)',
+    stack: 'Java 17 · Spring Boot 3.4.3 · Spring Data JPA · WebClient',
+    role: 'REST API controller, session state management, validation bounds, and database persistence.',
+    icon: Server,
+  },
+  {
+    layer: 'AI Microservice',
+    stack: 'Python · FastAPI · Google Gemini 2.5 Flash & Preview TTS',
+    role: 'Adaptive question generation, 5-axis rubric grading, speech transcription, TTS, and framing checks.',
+    icon: Cpu,
+  },
+  {
+    layer: 'Database & Cloud Runtime',
+    stack: 'PostgreSQL · Supabase · Express.js (server.ts) · Render',
+    role: 'Relational storage for sessions/evaluations plus a standalone Node.js/Express path for cloud preview.',
+    icon: Database,
   },
 ];
 
@@ -136,14 +154,16 @@ export const LandingView: React.FC<LandingViewProps> = ({
   onOpenDashboard,
   hasExistingSessions,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
-    <div className="min-h-screen bg-[#0b0f17] text-slate-100">
-      {/* Top Bar Contract: 3 zones */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b0f17]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-8 px-6 py-4">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0f17] dark:text-slate-100">
+      {/* Clean 3-Zone Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-[#0e1420]/90">
+        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-8 px-6 py-3.5">
           <a
             href="#top"
-            className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-white whitespace-nowrap shrink-0"
+            className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
           >
             <svg
               width="20"
@@ -151,7 +171,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               viewBox="0 0 24 24"
               fill="none"
               aria-hidden="true"
-              className="text-sky-400 shrink-0"
+              className="text-blue-600 dark:text-sky-400 shrink-0"
             >
               <rect
                 x="3"
@@ -177,167 +197,241 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 strokeLinejoin="round"
               />
             </svg>
-            <span>Interview Studio</span>
+            <span>AI Interview Simulator</span>
           </a>
 
           <nav
             aria-label="Primary Navigation"
-            className="hidden items-center gap-7 text-sm font-medium text-slate-400 md:flex"
+            className="hidden items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-400 md:flex"
           >
             <a
-              href="#features"
-              className="transition-colors hover:text-white whitespace-nowrap shrink-0"
+              href="#modules"
+              className="transition-colors hover:text-slate-900 dark:hover:text-white whitespace-nowrap shrink-0"
             >
-              Features
+              Modules
             </a>
             <a
-              href="#how-it-works"
-              className="transition-colors hover:text-white whitespace-nowrap shrink-0"
+              href="#workflow"
+              className="transition-colors hover:text-slate-900 dark:hover:text-white whitespace-nowrap shrink-0"
             >
               How It Works
             </a>
             <a
-              href="#categories"
-              className="transition-colors hover:text-white whitespace-nowrap shrink-0"
+              href="#architecture"
+              className="transition-colors hover:text-slate-900 dark:hover:text-white whitespace-nowrap shrink-0"
             >
-              Categories
+              Architecture
             </a>
-            <a
-              href="#analytics"
-              className="transition-colors hover:text-white whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={onOpenDashboard}
+              className="transition-colors hover:text-slate-900 dark:hover:text-white whitespace-nowrap shrink-0"
             >
-              Analytics
-            </a>
+              {hasExistingSessions ? 'Dashboard' : 'Workspace'}
+            </button>
           </nav>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onStartInterview()}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 whitespace-nowrap shrink-0"
             >
               <span>Start Interview</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle navigation menu"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-300 md:hidden"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="border-t border-slate-200 bg-white px-6 py-4 dark:border-slate-800 dark:bg-[#0e1420] md:hidden">
+            <nav className="flex flex-col space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+              <a
+                href="#modules"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[44px] items-center rounded-lg px-2 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                Modules
+              </a>
+              <a
+                href="#workflow"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[44px] items-center rounded-lg px-2 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                How It Works
+              </a>
+              <a
+                href="#architecture"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[44px] items-center rounded-lg px-2 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                Architecture
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenDashboard();
+                }}
+                className="flex min-h-[44px] items-center rounded-lg px-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                {hasExistingSessions ? 'Dashboard' : 'Workspace'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onStartInterview();
+                }}
+                className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white dark:bg-sky-500 dark:text-slate-950"
+              >
+                <span>Start Interview</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </nav>
+          </div>
+        )}
       </header>
 
       <main id="top">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-slate-800/70 bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,rgba(56,189,248,0.12),transparent_70%)]">
-          <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-12 px-6 py-20 lg:grid-cols-12 lg:py-24">
+        {/* PBL Project Hero & Direct Demo Launcher */}
+        <section className="border-b border-slate-200 bg-white dark:border-slate-800/80 dark:bg-[#0e1420]/60">
+          <div className="mx-auto grid max-w-[1160px] grid-cols-1 items-start gap-10 px-6 py-14 lg:grid-cols-12 lg:py-16">
             <div className="lg:col-span-7">
-              <p className="text-xs font-medium text-sky-400">
-                Adaptive Technical, Behavioral & HR Mock Interviews
+              <p className="font-mono text-xs font-medium text-blue-600 dark:text-sky-400">
+                College PBL Project · Java Spring Boot + Python FastAPI + React
               </p>
-              <h1 className="mt-3 text-[clamp(2.15rem,4vw,3.35rem)] font-semibold leading-[1.12] tracking-tight text-white [text-wrap:balance]">
-                Practice realistic interviews with structured feedback after
-                every answer.
+              <h1 className="mt-3 text-[clamp(2rem,3.6vw,2.85rem)] font-semibold leading-[1.15] tracking-tight text-slate-900 dark:text-white [text-wrap:balance]">
+                AI Adaptive Interview Simulator
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300">
-                Configure your target role, experience level, question count,
-                and tech stack. Respond by text or voice while an adaptive
-                interviewer probes follow-ups and scores technical depth,
-                problem solving, and clarity.
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
+                A full-stack mock interview platform that generates role-specific
+                questions, evaluates candidate responses across five rubric
+                dimensions using Google Gemini, supports browser voice
+                recording and TTS playback, and tracks session analytics in
+                PostgreSQL.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => onStartInterview()}
-                  className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 whitespace-nowrap shrink-0"
                 >
-                  <span>Start Interview</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <span>Start Live Interview</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={onOpenDashboard}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-medium text-slate-200 transition-colors hover:border-slate-600 hover:bg-slate-800 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                 >
                   <span>
-                    {hasExistingSessions ? 'View Dashboard' : 'Explore Workspace'}
+                    {hasExistingSessions ? 'Open Dashboard' : 'Explore Workspace'}
                   </span>
                 </button>
               </div>
+
+              {/* System Data Flow Summary */}
+              <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#111827]">
+                <p className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
+                  System Request Flow
+                </p>
+                <p className="mt-1.5 font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+                  React UI (:3000) → Java Spring Boot API (:8080) → Python
+                  FastAPI + Gemini (:8000) → PostgreSQL / Supabase
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Also includes a standalone Express.js runtime (server.ts) for
+                  cloud hosting without a local JVM.
+                </p>
+              </div>
             </div>
 
-            {/* Clean Illustrative Conversation Preview */}
-            <div className="lg:col-span-5">
-              <div className="rounded-xl border border-slate-800 bg-[#111827]/90 p-5">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3 text-xs text-slate-400">
-                  <span className="font-medium text-slate-200">
-                    Java Spring Boot Engineer · Question 2 of 5
-                  </span>
-                  <span className="font-mono tabular-nums">Intermediate</span>
-                </div>
+            {/* Quick Format Launcher Panel */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-[#111827] lg:col-span-5">
+              <div className="border-b border-slate-200 pb-3 dark:border-slate-800">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Quick Launch by Interview Type
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Jump directly into a pre-configured practice session.
+                </p>
+              </div>
 
-                <div className="mt-4 space-y-4 text-sm">
-                  <div>
-                    <p className="text-xs font-medium text-sky-400">
-                      Interviewer
-                    </p>
-                    <p className="mt-1 leading-relaxed text-slate-200">
-                      Your service calls an external payment gateway inside a
-                      database transaction. How would you prevent connection
-                      pool exhaustion under slow responses?
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg bg-slate-800/80 px-3.5 py-2.5 text-slate-200">
-                    I would move the external HTTP call outside the
-                    @Transactional boundary, persist an outbox record first, and
-                    enforce strict timeouts with a circuit breaker.
-                  </div>
-
-                  <div className="border-t border-slate-800 pt-3">
-                    <div className="flex items-center justify-between font-mono text-xs tabular-nums">
-                      <span className="font-semibold text-emerald-400">
-                        Score 88/100
-                      </span>
-                      <span className="text-slate-400">
-                        Knowledge 90 · Problem Solving 86
-                      </span>
+              <div className="mt-4 space-y-2.5">
+                {INTERVIEW_PRESETS.map((preset) => (
+                  <button
+                    key={preset.type}
+                    type="button"
+                    onClick={() => onStartInterview(preset.type)}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-blue-500/60 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0e1420] dark:hover:border-sky-400/50 dark:hover:bg-[#151e30]"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                        {preset.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                        {preset.subtitle}
+                      </p>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                      Strong separation of transaction scope and transactional
-                      outbox pattern. Next: explain idempotency keys on retries.
-                    </p>
-                  </div>
-                </div>
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400"
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Feature Highlights (Asymmetric Bento Grid) */}
-        <section id="features" className="mx-auto max-w-[1200px] px-6 py-20">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              Built for serious interview preparation
+        {/* Implemented Functional Modules */}
+        <section id="modules" className="mx-auto max-w-[1160px] px-6 py-16">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              Implemented System Modules
             </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
-              Every turn combines contextual follow-up questioning, multi-axis
-              rubric grading, and optional speech and camera checks.
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+              Six core modules built across the frontend studio, backend APIs,
+              and Python AI service.
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-6">
-            {FEATURES.map((feat) => {
-              const Icon = feat.icon;
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {CORE_MODULES.map((mod) => {
+              const Icon = mod.icon;
               return (
                 <div
-                  key={feat.title}
-                  className={`rounded-xl border border-slate-800/90 bg-[#111827]/65 p-6 ${
-                    feat.wide ? 'md:col-span-4' : 'md:col-span-2'
-                  }`}
+                  key={mod.title}
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]"
                 >
-                  <Icon className="h-5 w-5 text-sky-400" />
-                  <h3 className="mt-4 text-base font-semibold text-white">
-                    {feat.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                    {feat.description}
+                  <div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-blue-600 dark:border-slate-800 dark:bg-[#0e1420] dark:text-sky-400">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <h3 className="mt-3.5 text-base font-semibold text-slate-900 dark:text-white">
+                      {mod.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                      {mod.detail}
+                    </p>
+                  </div>
+                  <p className="mt-4 border-t border-slate-100 pt-3 font-mono text-xs text-slate-500 dark:border-slate-800 dark:text-slate-500">
+                    {mod.meta}
                   </p>
                 </div>
               );
@@ -345,207 +439,102 @@ export const LandingView: React.FC<LandingViewProps> = ({
           </div>
         </section>
 
-        {/* How It Works */}
+        {/* Workflow & Architecture */}
         <section
-          id="how-it-works"
-          className="border-y border-slate-800/70 bg-[#0e1420]"
+          id="workflow"
+          className="border-t border-slate-200 bg-white py-16 dark:border-slate-800/80 dark:bg-[#0e1420]/60"
         >
-          <div className="mx-auto max-w-[1200px] px-6 py-20">
-            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              How it works
-            </h2>
-            <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {HOW_IT_WORKS.map((item) => (
-                <div key={item.step} className="space-y-2.5">
-                  <span className="font-mono text-xs font-semibold text-sky-400">
-                    {item.step}
-                  </span>
-                  <h3 className="text-base font-semibold text-white">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-slate-400">
-                    {item.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Interview Categories */}
-        <section id="categories" className="mx-auto max-w-[1200px] px-6 py-20">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Interview categories
-              </h2>
-              <p className="mt-2 text-sm text-slate-400">
-                Select a format to pre-configure your session.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onStartInterview()}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-400 hover:text-sky-300"
-            >
-              <span>Custom configuration</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.type}
-                type="button"
-                onClick={() => onStartInterview(cat.type)}
-                className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#111827]/70 p-5 text-left transition-colors hover:border-slate-700 hover:bg-[#151e30]"
-              >
-                <div>
-                  <Code2 className="h-4 w-4 text-sky-400" />
-                  <h3 className="mt-3 text-base font-semibold text-white">
-                    {cat.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-                    {cat.description}
-                  </p>
-                </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-sky-400">
-                  <span>Configure</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Benefits & Example Performance Analytics */}
-        <section
-          id="analytics"
-          className="border-t border-slate-800/70 bg-[#0e1420]"
-        >
-          <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-12 px-6 py-20 lg:grid-cols-12">
+          <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-12 px-6 lg:grid-cols-12">
+            {/* Step-by-step Workflow */}
             <div className="lg:col-span-5">
-              <h2 className="text-2xl font-semibold tracking-tight text-white">
-                Who it helps
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
+                How the Interview Flow Works
               </h2>
-              <div className="mt-6 space-y-6">
-                {USE_CASES.map((u) => (
+              <div className="mt-6 space-y-5">
+                {WORKFLOW_STEPS.map((item) => (
                   <div
-                    key={u.audience}
-                    className="border-b border-slate-800/80 pb-5 last:border-b-0 last:pb-0"
+                    key={item.step}
+                    className="border-b border-slate-200 pb-4 last:border-b-0 last:pb-0 dark:border-slate-800"
                   >
-                    <h3 className="text-sm font-semibold text-white">
-                      {u.audience}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-                      {u.outcome}
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="font-mono text-xs font-semibold text-blue-600 dark:text-sky-400 tabular-nums">
+                        {item.step}
+                      </span>
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {item.title}
+                      </h3>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                      {item.detail}
                     </p>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Explicitly labeled illustrative preview */}
-            <div className="lg:col-span-7">
-              <div className="rounded-xl border border-slate-800 bg-[#111827]/85 p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
-                  <div>
-                    <p className="text-xs font-medium text-sky-400">
-                      Sample evaluation preview
-                    </p>
-                    <h3 className="mt-0.5 text-base font-semibold text-white">
-                      Post-interview category breakdown
-                    </h3>
-                  </div>
-                  <span className="font-mono text-sm font-semibold text-white tabular-nums">
-                    Example: 84/100
-                  </span>
-                </div>
-
-                <div className="mt-5 space-y-3.5">
-                  {[
-                    { label: 'Technical knowledge', score: 86 },
-                    { label: 'Problem solving', score: 82 },
-                    { label: 'Communication', score: 88 },
-                    { label: 'Answer relevance', score: 85 },
-                    { label: 'Conceptual understanding', score: 79 },
-                  ].map((row) => (
-                    <div key={row.label}>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-300">{row.label}</span>
-                        <span className="font-mono text-slate-200 tabular-nums">
-                          {row.score}%
-                        </span>
+            {/* Technical Architecture */}
+            <div id="architecture" className="lg:col-span-7">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
+                Project Architecture & Tech Stack
+              </h2>
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {ARCHITECTURE_LAYERS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.layer}
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#111827]"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-blue-600 dark:border-slate-800 dark:bg-[#0e1420] dark:text-sky-400">
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {item.layer}
+                        </h3>
                       </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                        <div
-                          className="h-full bg-sky-400"
-                          style={{ width: `${row.score}%` }}
-                        />
-                      </div>
+                      <p className="mt-2.5 font-mono text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                        {item.stack}
+                      </p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                        {item.role}
+                      </p>
                     </div>
-                  ))}
-                </div>
-
-                <div className="mt-6 grid grid-cols-1 gap-4 border-t border-slate-800 pt-4 text-xs sm:grid-cols-2">
-                  <div>
-                    <p className="font-semibold text-emerald-400">
-                      Example strengths captured
-                    </p>
-                    <ul className="mt-1.5 space-y-1 text-slate-400">
-                      <li className="flex items-start gap-1.5">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                        <span>Clear latency vs consistency trade-offs</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                        <span>Direct structured explanation under timer</span>
-                      </li>
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-amber-400">
-                      Actionable recommendations
-                    </p>
-                    <p className="mt-1.5 leading-relaxed text-slate-400">
-                      Your live dashboard replaces this preview strictly with
-                      scores and missing concepts from your saved interviews.
-                    </p>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800 bg-[#0b0f17] py-10">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6 px-6 text-xs text-slate-500">
-          <div className="flex items-center gap-3">
-            <span className="font-semibold text-slate-200">
-              Interview Studio
+      {/* Simple Project Footer */}
+      <footer className="border-t border-slate-200 bg-slate-50 py-8 dark:border-slate-800 dark:bg-[#0b0f17]">
+        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-6 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              AI Adaptive Interview Simulator
             </span>
             <span aria-hidden="true">·</span>
-            <span>Adaptive AI Interview Preparation Platform</span>
+            <span>College PBL Project (Java Spring Boot + Python FastAPI + React)</span>
           </div>
-          <div className="flex items-center gap-6">
-            <a href="#features" className="hover:text-slate-300">
-              Features
-            </a>
-            <a href="#how-it-works" className="hover:text-slate-300">
-              How It Works
-            </a>
-            <a href="#categories" className="hover:text-slate-300">
-              Categories
+
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href="https://github.com/Riyanshu-07/AI-Interview"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
+            >
+              <span>GitHub Repository</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
             <button
               type="button"
               onClick={() => onStartInterview()}
-              className="font-medium text-sky-400 hover:text-sky-300"
+              className="font-medium text-blue-600 hover:text-blue-700 dark:text-sky-400 dark:hover:text-sky-300"
             >
-              Launch Simulator
+              Open Simulator
             </button>
           </div>
         </div>
