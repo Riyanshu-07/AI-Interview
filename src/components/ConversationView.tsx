@@ -49,8 +49,10 @@ import type { SavedQuestionItem, UserSettings } from '../utils/userWorkspace';
 import { AudioWaveform } from './AudioWaveform';
 import { Composer } from './Composer';
 import { HighlightedAnswer } from './HighlightedAnswer';
+import { MediaFrame } from './MediaFrame';
 import { MessageContent } from './MessageContent';
 import { ScoreTrendChart } from './ScoreTrendChart';
+import emptyStudioPreviewImg from '../assets/images/empty_studio_preview_1797647505840.jpg';
 
 interface ConversationViewProps {
   session: InterviewSession | null;
@@ -862,15 +864,23 @@ export const ConversationView: React.FC<ConversationViewProps> = ({
     return (
       <div className="flex min-h-full flex-col items-center justify-center px-4 py-8">
         <div className="w-full max-w-[740px]">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Set up your interview
-            </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-              Choose your target role, experience level, and session format to
-              begin.
-            </p>
-          </div>
+          <MediaFrame
+            src={emptyStudioPreviewImg}
+            alt="Minimalist video interview desk setup with open laptop, plant, notebook, and glass of water in soft daylight"
+            className="h-36 w-full rounded-xl border border-slate-200 dark:border-slate-800 sm:h-44"
+            fallbackLabel="Interview Studio Setup"
+            fallbackIcon={<Camera className="h-6 w-6 opacity-70" aria-hidden="true" />}
+          >
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-5">
+              <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                Set up your interview
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-slate-200/90 sm:text-sm">
+                Choose your target role, experience level, and session format to begin.
+              </p>
+            </div>
+          </MediaFrame>
 
           {/* Interview Type Selector */}
           <div className="mt-5 flex flex-wrap items-center gap-2">

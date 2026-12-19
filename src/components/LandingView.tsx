@@ -16,6 +16,10 @@ import {
   X,
 } from 'lucide-react';
 import type { InterviewType } from '../types';
+import heroInterviewDeskImg from '../assets/images/hero_interview_desk_1797647504407.jpg';
+import moduleVoiceAudioImg from '../assets/images/module_voice_audio_1797647503872.jpg';
+import moduleAnalyticsSetupImg from '../assets/images/module_analytics_setup_1797647505233.jpg';
+import { MediaFrame } from './MediaFrame';
 
 interface LandingViewProps {
   onStartInterview: (presetType?: InterviewType) => void;
@@ -361,24 +365,33 @@ export const LandingView: React.FC<LandingViewProps> = ({
               </div>
             </div>
 
-            {/* Quick Format Launcher Panel */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-[#111827] lg:col-span-5">
-              <div className="border-b border-slate-200 pb-3 dark:border-slate-800">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Quick Launch by Interview Type
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Jump directly into a pre-configured practice session.
-                </p>
-              </div>
+            {/* Quick Format Launcher Panel with Hero Photo */}
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-[#111827] lg:col-span-5">
+              <MediaFrame
+                src={heroInterviewDeskImg}
+                alt="Student preparing for a mock technical interview at a clean study desk with a laptop, notebook, and headphones"
+                className="aspect-[16/9] w-full border-b border-slate-200 dark:border-slate-800"
+                fallbackLabel="Mock Interview Environment"
+                fallbackIcon={<Camera className="h-6 w-6 opacity-70" aria-hidden="true" />}
+              >
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 px-4 py-3 text-white">
+                  <p className="text-xs font-semibold tracking-tight">
+                    Quick Launch by Interview Type
+                  </p>
+                  <p className="text-[11px] text-slate-200/90">
+                    Start a pre-configured practice round in one click.
+                  </p>
+                </div>
+              </MediaFrame>
 
-              <div className="mt-4 space-y-2.5">
+              <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                 {INTERVIEW_PRESETS.map((preset) => (
                   <button
                     key={preset.type}
                     type="button"
                     onClick={() => onStartInterview(preset.type)}
-                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-blue-500/60 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0e1420] dark:hover:border-sky-400/50 dark:hover:bg-[#151e30]"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-white dark:hover:bg-[#151e30]"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
@@ -436,6 +449,55 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 </div>
               );
             })}
+          </div>
+
+          {/* Visual Highlight Pair */}
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]">
+              <MediaFrame
+                src={moduleVoiceAudioImg}
+                alt="Desk microphone and studio over-ear headphones representing browser voice recording and spoken interview playback"
+                className="aspect-[16/10] w-full border-b border-slate-200 dark:border-slate-800"
+                fallbackLabel="Voice & Audio Workflow"
+                fallbackIcon={<Mic className="h-6 w-6 opacity-70" aria-hidden="true" />}
+              />
+              <div className="p-5">
+                <p className="font-mono text-xs text-blue-600 dark:text-sky-400">
+                  Voice Interaction · Speech Pace Tracking
+                </p>
+                <h3 className="mt-1.5 text-base font-semibold text-slate-900 dark:text-white">
+                  Practice Speaking Out Loud
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  Listen to each question read aloud with AI-generated speech,
+                  record your answer in the browser, transcribe it automatically,
+                  and check your speaking rate in words per minute.
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]">
+              <MediaFrame
+                src={moduleAnalyticsSetupImg}
+                alt="Clean laptop beside a neat grid notebook with structured diagrams representing evaluation rubrics and interview review notes"
+                className="aspect-[16/10] w-full border-b border-slate-200 dark:border-slate-800"
+                fallbackLabel="Evaluation & Session Analytics"
+                fallbackIcon={<BarChart3 className="h-6 w-6 opacity-70" aria-hidden="true" />}
+              />
+              <div className="p-5">
+                <p className="font-mono text-xs text-blue-600 dark:text-sky-400">
+                  Structured Rubric · End-of-Session Reports
+                </p>
+                <h3 className="mt-1.5 text-base font-semibold text-slate-900 dark:text-white">
+                  Clear Feedback After Every Answer
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  Review highlighted keywords, missed concepts, and model
+                  answer outlines right after each turn, then track real score
+                  trends across saved sessions.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 

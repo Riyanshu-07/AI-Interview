@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Compass } from 'lucide-react';
 import type { Difficulty, InterviewType } from '../types';
+import topicsTechnicalTrackImg from '../assets/images/topics_technical_track_1797647505984.jpg';
+import { MediaFrame } from './MediaFrame';
 
 interface TopicsViewProps {
   defaultDifficulty: Difficulty;
@@ -88,16 +90,31 @@ export const TopicsView: React.FC<TopicsViewProps> = ({
   const [difficulty, setDifficulty] = useState<Difficulty>(defaultDifficulty);
 
   return (
-    <div className="mx-auto w-full max-w-[820px] space-y-8 px-6 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-            Practice topics
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Pick a track to launch an adaptive interview tailored to that domain.
-          </p>
+    <div className="mx-auto w-full max-w-[820px] space-y-6 px-6 py-8">
+      <MediaFrame
+        src={topicsTechnicalTrackImg}
+        alt="Clean university software engineering workspace with a wide monitor, mechanical keyboard, and open reference notebook"
+        className="h-40 w-full rounded-xl border border-slate-200 dark:border-slate-800 sm:h-48"
+        fallbackLabel="Practice Tracks"
+        fallbackIcon={<Compass className="h-6 w-6 opacity-70" aria-hidden="true" />}
+      >
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight text-white">
+              Practice topics
+            </h1>
+            <p className="mt-1 text-sm text-slate-200/90">
+              Pick a track to launch an adaptive interview tailored to that domain.
+            </p>
+          </div>
         </div>
+      </MediaFrame>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Starting difficulty for new practice rounds
+        </p>
 
         <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/70 p-1 dark:border-slate-800 dark:bg-[#0e1420]">
           {(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as Difficulty[]).map(
