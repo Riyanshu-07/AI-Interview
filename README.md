@@ -2,7 +2,7 @@
 
 Full-stack adaptive interview preparation platform built around a **Java Spring Boot** REST backend (`backend-java/`), a **Python FastAPI** AI engine (`ai-service-python/`), a **React + TypeScript + Vite** frontend (`src/`), and **PostgreSQL / Supabase** persistence (`supabase/schema.sql`).
 
-An Express runtime (`server.ts`) powers cloud hosting on Render and preview environments without a local JVM—using **Anthropic Claude (`claude-sonnet-5-5`)** as the primary LLM for question generation, structured answer evaluation, adaptive difficulty, and follow-up generation, while retaining **Google Gemini** for TTS audio playback, speech transcription, and webcam framing analysis. It automatically proxies `/api/*` to Java Spring Boot whenever `JAVA_BACKEND_URL` is configured.
+An Express fallback (`server.ts`) is also included so the web interface runs seamlessly in cloud Node.js environments (such as AI Studio or Render Node services) using **Google Gemini** without a local JVM, and automatically proxies `/api/*` to Java Spring Boot whenever `JAVA_BACKEND_URL` is configured.
 
 ---
 
@@ -11,16 +11,18 @@ An Express runtime (`server.ts`) powers cloud hosting on Render and preview envi
 ```
 Browser (React + TypeScript + Vite + Web Audio / MediaRecorder / Camera)
    |
-   +--> Cloud / Render Node Runtime (server.ts - Port 3000)
-   |       |-- Anthropic Claude (src/services/claudeService.ts)
-   |       |     '-- Opening questions, 5-category rubric grading, adaptive difficulty, follow-ups
-   |       |-- Google Gemini
-   |       |     '-- Speech transcription, TTS WAV synthesis, webcam posture/gaze framing checks
-   |       '-- Supabase PostgreSQL (src/db/sessionStore.ts)
+   v
+Java Spring Boot Backend (backend-java/ - Port 8080)
+   |-- InterviewSessionController (REST endpoints, validation, multipart handling)
+   |-- InterviewSessionService (Session state, 3-10 adaptive bounds, final reports)
+   |-- Spring Data JPA Repositories -> PostgreSQL / Supabase
    |
-   '--> Optional Local PBL Stack (when JAVA_BACKEND_URL is set)
-           |-- Java Spring Boot Backend (backend-java/ - Port 8080)
-           '-- Python FastAPI AI Service (ai-service-python/ - Port 8000)
+   v  (WebClient HTTP / JSON / Multipart)
+Python FastAPI AI Service (ai-service-python/ - Port 8000)
+   |-- Adaptive question generation & 5-category rubric grading
+   |-- Speech transcription (/analyze/chunk)
+   |-- Text-to-Speech WAV synthesis (/synthesize/speech)
+   '-- Webcam posture & gaze framing analysis (/analyze/visual)
 ```
 
 ---
@@ -84,8 +86,7 @@ JAVA_BACKEND_URL=http://127.0.0.1:8080 npm run dev
 
 ## Cloud Preview / Render Node Mode
 When running in environments without a JDK/Maven installed (such as Render or AI Studio), leave `JAVA_BACKEND_URL` unset and configure:
-- `ANTHROPIC_API_KEY`: Primary LLM key for Claude interview intelligence (`claude-sonnet-5-5`).
-- `GEMINI_API_KEY`: Multimodal key for Gemini TTS, audio transcription, and webcam framing checks.
+- `GEMINI_API_KEY`: Used for adaptive questions, rubric evaluation, TTS playback, audio transcription, and webcam framing checks.
 - `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY`: PostgreSQL persistence (optional local fallback when unset).
 
 ```bash
@@ -102,7 +103,7 @@ npm run build    # Builds dist/
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/interviews/ai-health` | Verify active text provider (`anthropic` / `gemini-fallback`), multimodal models, and storage readiness |
+| `GET` | `/api/interviews/ai-health` | Verify Gemini AI model and storage readiness |
 | `POST` | `/api/interview-sessions/start` | Create an interview session and generate the opening question |
 | `GET` | `/api/interview-sessions` | List saved interview sessions |
 | `GET` | `/api/interview-sessions/{sessionId}` | Retrieve session turns, rubric evaluations, and final report |

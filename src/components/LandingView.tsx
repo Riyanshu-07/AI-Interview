@@ -59,14 +59,14 @@ const CORE_MODULES = [
     title: '1. Adaptive Question Engine',
     detail:
       'Supports Technical, HR, Behavioral, and Mixed interviews across Beginner, Intermediate, and Advanced difficulty with 3 to 10 configurable questions.',
-    meta: 'Anthropic Claude Sonnet · Non-repeating follow-ups',
+    meta: 'Resume & JD context · Non-repeating follow-ups',
     icon: SlidersHorizontal,
   },
   {
     title: '2. 5-Category Answer Evaluation',
     detail:
       'Scores technical knowledge, problem solving, communication, relevance, and conceptual depth while listing strengths, improvements, and missing concepts.',
-    meta: 'Claude structured JSON rubric · 0–100 bounded scores',
+    meta: 'Structured JSON rubric · 0–100 bounded scores',
     icon: CheckCircle2,
   },
   {
@@ -134,21 +134,21 @@ const ARCHITECTURE_LAYERS = [
     icon: Layers,
   },
   {
-    layer: 'LLM Interview Engine',
-    stack: 'Anthropic Claude (claude-sonnet-5-5) · Structured Outputs',
-    role: 'Opening questions, 5-category rubric grading, adaptive difficulty, and non-repeating follow-ups.',
+    layer: 'Primary Backend (PBL)',
+    stack: 'Java 17 · Spring Boot 3.4.3 · Spring Data JPA · WebClient',
+    role: 'REST API controller, session state management, validation bounds, and database persistence.',
     icon: Server,
   },
   {
-    layer: 'Multimodal AI Services',
-    stack: 'Google Gemini (TTS, Transcription & Visual Framing)',
-    role: 'Interviewer voice playback, recorded answer transcription, and optional webcam posture/gaze checks.',
+    layer: 'AI Services',
+    stack: 'Python FastAPI · Google Gemini (Q&A, TTS, Transcription & Visual Framing)',
+    role: 'Adaptive question generation, 5-axis rubric grading, speech transcription, TTS, and framing checks.',
     icon: Cpu,
   },
   {
-    layer: 'Runtime & Persistence',
-    stack: 'Express.js (server.ts) · Java Spring Boot · Python FastAPI · Supabase PostgreSQL',
-    role: 'Node.js cloud runtime for Render alongside the local Java + Python PBL stack and PostgreSQL storage.',
+    layer: 'Database & Cloud Runtime',
+    stack: 'PostgreSQL · Supabase · Express.js (server.ts) · Render',
+    role: 'Relational storage for sessions/evaluations plus a standalone Node.js/Express path for cloud hosting.',
     icon: Database,
   },
 ];
@@ -316,16 +316,16 @@ export const LandingView: React.FC<LandingViewProps> = ({
           <div className="mx-auto grid max-w-[1160px] grid-cols-1 items-start gap-10 px-6 py-14 lg:grid-cols-12 lg:py-16">
             <div className="lg:col-span-7">
               <p className="font-mono text-xs font-medium text-blue-600 dark:text-sky-400">
-                College PBL Project · React + Express / Spring Boot + Claude & Gemini
+                College PBL Project · Java Spring Boot + Python FastAPI + React
               </p>
               <h1 className="mt-3 text-[clamp(2rem,3.6vw,2.85rem)] font-semibold leading-[1.15] tracking-tight text-slate-900 dark:text-white [text-wrap:balance]">
                 AI Adaptive Interview Simulator
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-                A full-stack mock interview platform powered by Anthropic Claude
-                for adaptive questions and five-dimension rubric evaluation,
-                paired with Google Gemini for voice transcription, TTS playback,
-                and webcam framing checks—persisted in Supabase PostgreSQL.
+                A full-stack mock interview platform powered by Google Gemini
+                for adaptive questions, five-dimension rubric evaluation, voice
+                transcription, TTS playback, and webcam framing checks—persisted
+                in Supabase PostgreSQL.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -354,12 +354,12 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   System Request Flow
                 </p>
                 <p className="mt-1.5 font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-200">
-                  React UI (:3000) → Express API (server.ts) → Anthropic Claude
-                  (Q&amp;A) + Google Gemini (Voice/Camera) → Supabase PostgreSQL
+                  React UI (:3000) → Java Spring Boot API (:8080) → Python
+                  FastAPI + Gemini (:8000) → PostgreSQL / Supabase
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Also supports the local Java Spring Boot (:8080) + Python
-                  FastAPI (:8000) PBL architecture when JAVA_BACKEND_URL is set.
+                  Also includes a standalone Express.js runtime (server.ts) for
+                  cloud hosting on Render without a local JVM.
                 </p>
               </div>
             </div>
@@ -485,7 +485,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               />
               <div className="p-5">
                 <p className="font-mono text-xs text-blue-600 dark:text-sky-400">
-                  Anthropic Claude · Structured Rubric &amp; Reports
+                  Structured Rubric · End-of-Session Reports
                 </p>
                 <h3 className="mt-1.5 text-base font-semibold text-slate-900 dark:text-white">
                   Clear Feedback After Every Answer
@@ -577,7 +577,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               AI Adaptive Interview Simulator
             </span>
             <span aria-hidden="true">·</span>
-            <span>College PBL Project · React + Express / Spring Boot + Claude &amp; Gemini</span>
+            <span>College PBL Project (Java Spring Boot + Python FastAPI + React)</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-5">
