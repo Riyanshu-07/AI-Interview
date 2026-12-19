@@ -16,6 +16,14 @@ import {
   saveAnswerEvaluationRecord,
   saveVisualAnalysisRecord,
 } from './src/db/sessionStore.ts';
+import {
+  evaluateAnswerWithClaude,
+  extractClaudeError,
+  generateFollowUpQuestionWithClaude,
+  generateOpeningQuestionWithClaude,
+  getClaudeModel,
+  isClaudeConfigured,
+} from './src/services/claudeService.ts';
 import type {
   AnswerEvaluation,
   Difficulty,
@@ -91,7 +99,24 @@ function getTtsAi(): GoogleGenAI {
 // Persistence is handled via src/db/sessionStore.ts (Supabase PostgreSQL when
 // SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set, with local JSON fallback).
 
+function isGeminiConfigured(): boolean {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  return Boolean(key && key !== 'MY_GEMINI_API_KEY');
+}
+
+function isDuplicateQuestion(candidate: string, existing: string[]): boolean {
+  const normalize = (s: string) =>
+    s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const target = normalize(candidate);
+  if (!target) return false;
+  return existing.some((q) => normalize(q) === target);
+}
+
 function extractErrorMessage(err: unknown): { status: number; message: string } {
+  const claudeErr = extractClaudeError(err);
+  if (claudeErr) {
+    return claudeErr;
+  }
   if (err instanceof Error) {
     let msg = err.message || 'Unexpected AI service error';
     try {
@@ -101,6 +126,9 @@ function extractErrorMessage(err: unknown): { status: number; message: string } 
       }
     } catch {
       // msg is already plain text
+    }
+    if (msg.includes('ANTHROPIC_API_KEY')) {
+      return { status: 503, message: msg };
     }
     if (msg.includes('GEMINI_API_KEY')) {
       return { status: 503, message: msg };
@@ -301,14 +329,27 @@ const upload = multer({
 // --------------------------------------------------
 
 app.get('/api/interviews/ai-health', (_req: Request, res: Response) => {
-  const configured =
-    Boolean(process.env.GEMINI_API_KEY) &&
-    process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY';
+  const claudeConfigured = isClaudeConfigured();
+  const geminiConfigured = isGeminiConfigured();
+  const configured = claudeConfigured || geminiConfigured;
+  const textProvider = claudeConfigured
+    ? 'anthropic'
+    : geminiConfigured
+      ? 'gemini-fallback'
+      : 'unconfigured';
+  const textModel = claudeConfigured
+    ? getClaudeModel()
+    : 'gemini-3.5-flash-lite';
+
   res.json({
     status: configured ? 'AI service is running' : 'API key missing',
-    text_model: 'gemini-4-hydrogen',
+    text_provider: textProvider,
+    text_model: textModel,
+    claude_configured: claudeConfigured,
+    gemini_configured: geminiConfigured,
     transcribe_model: 'gemini-3.5-transcribe',
     tts_model: 'gemini-3.8-flash-lite-tts',
+    visual_model: 'gemini-3.5-flash-lite',
     storage: isSupabaseConfigured() ? 'supabase' : 'local-file',
     configured,
   });
@@ -557,12 +598,38 @@ app.post('/api/interview-sessions/start', async (req: Request, res: Response) =>
       jobDescription: cleanJobDescription,
     };
 
-    const ai = getAi();
-    const baseConfig = {
-      systemInstruction:
-        'You are an experienced senior hiring interviewer. Conduct a realistic, focused interview. Generate ONLY the opening question (1 to 3 concise sentences, using a markdown fenced code block only if asking a coding snippet question). Tailor the question to the interview type, role, experience level, programming language, job description, and resume context if provided. Ask one clear question at a time.',
-    };
-    const promptContents = `Candidate: ${cleanName}
+    const useClaude = isClaudeConfigured();
+    if (!useClaude && !isGeminiConfigured()) {
+      res.status(503).json({
+        error: 'ANTHROPIC_API_KEY is not configured in environment secrets.',
+      });
+      return;
+    }
+
+    const generateFirstQuestion = async (): Promise<string> => {
+      if (useClaude) {
+        return await generateOpeningQuestionWithClaude({
+          candidateName: cleanName,
+          role: cleanRole,
+          experienceLevel: config.experienceLevel,
+          interviewType: config.interviewType,
+          difficulty: level,
+          targetQuestionCount: config.targetQuestionCount,
+          programmingLanguage: cleanLanguage,
+          jobDescription: cleanJobDescription,
+          resumeSummary: cleanResume,
+        });
+      }
+
+      console.warn(
+        'ANTHROPIC_API_KEY is unset; falling back to Gemini for opening question generation.'
+      );
+      const ai = getAi();
+      const baseConfig = {
+        systemInstruction:
+          'You are an experienced senior hiring interviewer. Conduct a realistic, focused interview. Generate ONLY the opening question (1 to 3 concise sentences, using a markdown fenced code block only if asking a coding snippet question). Tailor the question to the interview type, role, experience level, programming language, job description, and resume context if provided. Ask one clear question at a time.',
+      };
+      const promptContents = `Candidate: ${cleanName}
 Job role: ${cleanRole}
 Experience level: ${config.experienceLevel}
 Interview type: ${config.interviewType}
@@ -570,9 +637,7 @@ Starting difficulty: ${level}
 Planned questions: ${config.targetQuestionCount}
 ${cleanLanguage ? `Primary programming language: ${cleanLanguage}\n` : ''}${cleanJobDescription ? `Target job description:\n${cleanJobDescription}\n` : ''}${cleanResume ? `Candidate resume / background:\n${cleanResume}\n` : ''}
 Generate the first interview question.`;
-
-    const [response, sessionId] = await Promise.all([
-      callWithRetry(
+      const response = await callWithRetry(
         () =>
           ai.models.generateContent({
             model: 'gemini-3.5-flash-lite',
@@ -588,11 +653,16 @@ Generate the first interview question.`;
               thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
             },
           })
-      ),
+      );
+      return (response.text ?? '').trim();
+    };
+
+    const [firstQuestionRaw, sessionId] = await Promise.all([
+      generateFirstQuestion(),
       generateNextSessionId(),
     ]);
 
-    const firstQuestionText = (response.text ?? '').trim();
+    const firstQuestionText = firstQuestionRaw.trim();
     if (!firstQuestionText) {
       res.status(502).json({ error: 'AI could not generate the first question' });
       return;
@@ -706,96 +776,20 @@ ${submittedAnswer}
 
 Return the structured JSON evaluation and next_question.`;
 
-    const ai = getAi();
-    const evaluationSchema = {
-      type: 'object',
-      properties: {
-        score: { type: 'integer' },
-        relevance: { type: 'integer' },
-        technical_accuracy: { type: 'integer' },
-        technical_knowledge: { type: 'integer' },
-        problem_solving: { type: 'integer' },
-        communication: { type: 'integer' },
-        conceptual_understanding: { type: 'integer' },
-        strengths: { type: 'array', items: { type: 'string' } },
-        improvements: { type: 'array', items: { type: 'string' } },
-        feedback: { type: 'string' },
-        better_approach: { type: 'string' },
-        highlighted_keywords: { type: 'array', items: { type: 'string' } },
-        missing_concepts: { type: 'array', items: { type: 'string' } },
-        ideal_answer_outline: { type: 'string' },
-        suggested_difficulty: {
-          type: 'string',
-          enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'],
-        },
-        next_question: { type: 'string' },
-        next_difficulty: {
-          type: 'string',
-          enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'],
-        },
-        completed: { type: 'boolean' },
-        completion_reason: { type: 'string' },
-      },
-      required: [
-        'score',
-        'relevance',
-        'technical_accuracy',
-        'technical_knowledge',
-        'problem_solving',
-        'communication',
-        'conceptual_understanding',
-        'strengths',
-        'improvements',
-        'feedback',
-        'better_approach',
-        'highlighted_keywords',
-        'missing_concepts',
-        'ideal_answer_outline',
-        'suggested_difficulty',
-        'next_question',
-        'next_difficulty',
-        'completed',
-        'completion_reason',
-      ],
-    };
+    const previousQuestions = session.questions.map((q) => q.question);
+    const useClaude = isClaudeConfigured();
+    if (!useClaude && !isGeminiConfigured()) {
+      res.status(503).json({
+        error: 'ANTHROPIC_API_KEY is not configured in environment secrets.',
+      });
+      return;
+    }
 
-    const response = await callWithRetry(
-      () =>
-        withTimeout(
-          ai.interactions.create({
-            model: 'gemini-3.5-flash-lite',
-            input: userPrompt,
-            system_instruction: systemInstruction,
-            response_format: {
-              type: 'text',
-              mime_type: 'application/json',
-              schema: evaluationSchema,
-            },
-            store: false,
-          }),
-          20000,
-          'Answer evaluation'
-        ),
-      () =>
-        withTimeout(
-          ai.interactions.create({
-            model: 'gemini-4-hydrogen',
-            input: userPrompt,
-            system_instruction: systemInstruction,
-            generation_config: { thinking_level: 'low' },
-            response_format: {
-              type: 'text',
-              mime_type: 'application/json',
-              schema: evaluationSchema,
-            },
-            store: false,
-          }),
-          45000,
-          'Fallback answer evaluation'
-        )
-    );
+    const interviewType = session.config?.interviewType ?? 'TECHNICAL';
+    const experienceLevel = session.config?.experienceLevel ?? 'MID';
+    const programmingLanguage = session.config?.programmingLanguage;
 
-    const parsed = JSON.parse((response.output_text ?? '{}').trim()) as {
+    let parsed: {
       score: number;
       relevance: number;
       technical_accuracy: number;
@@ -816,6 +810,118 @@ Return the structured JSON evaluation and next_question.`;
       completed: boolean;
       completion_reason: string;
     };
+
+    if (useClaude) {
+      parsed = await evaluateAnswerWithClaude({
+        role: session.role,
+        interviewType,
+        experienceLevel,
+        programmingLanguage,
+        currentDifficulty,
+        questionNumber,
+        targetQuestionCount,
+        jobDescription: compactJobDesc || undefined,
+        resumeSummary: compactResume || undefined,
+        previousQuestions,
+        previousHistory,
+        currentQuestion: currentQuestion.question,
+        submittedAnswer,
+      });
+    } else {
+      console.warn(
+        'ANTHROPIC_API_KEY is unset; falling back to Gemini for answer evaluation.'
+      );
+      const ai = getAi();
+      const evaluationSchema = {
+        type: 'object',
+        properties: {
+          score: { type: 'integer' },
+          relevance: { type: 'integer' },
+          technical_accuracy: { type: 'integer' },
+          technical_knowledge: { type: 'integer' },
+          problem_solving: { type: 'integer' },
+          communication: { type: 'integer' },
+          conceptual_understanding: { type: 'integer' },
+          strengths: { type: 'array', items: { type: 'string' } },
+          improvements: { type: 'array', items: { type: 'string' } },
+          feedback: { type: 'string' },
+          better_approach: { type: 'string' },
+          highlighted_keywords: { type: 'array', items: { type: 'string' } },
+          missing_concepts: { type: 'array', items: { type: 'string' } },
+          ideal_answer_outline: { type: 'string' },
+          suggested_difficulty: {
+            type: 'string',
+            enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'],
+          },
+          next_question: { type: 'string' },
+          next_difficulty: {
+            type: 'string',
+            enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'],
+          },
+          completed: { type: 'boolean' },
+          completion_reason: { type: 'string' },
+        },
+        required: [
+          'score',
+          'relevance',
+          'technical_accuracy',
+          'technical_knowledge',
+          'problem_solving',
+          'communication',
+          'conceptual_understanding',
+          'strengths',
+          'improvements',
+          'feedback',
+          'better_approach',
+          'highlighted_keywords',
+          'missing_concepts',
+          'ideal_answer_outline',
+          'suggested_difficulty',
+          'next_question',
+          'next_difficulty',
+          'completed',
+          'completion_reason',
+        ],
+      };
+
+      const response = await callWithRetry(
+        () =>
+          withTimeout(
+            ai.interactions.create({
+              model: 'gemini-3.5-flash-lite',
+              input: userPrompt,
+              system_instruction: systemInstruction,
+              response_format: {
+                type: 'text',
+                mime_type: 'application/json',
+                schema: evaluationSchema,
+              },
+              store: false,
+            }),
+            20000,
+            'Answer evaluation'
+          ),
+        () =>
+          withTimeout(
+            ai.interactions.create({
+              model: 'gemini-4-hydrogen',
+              input: userPrompt,
+              system_instruction: systemInstruction,
+              generation_config: { thinking_level: 'low' },
+              response_format: {
+                type: 'text',
+                mime_type: 'application/json',
+                schema: evaluationSchema,
+              },
+              store: false,
+            }),
+            45000,
+            'Fallback answer evaluation'
+          )
+      );
+
+      parsed = JSON.parse((response.output_text ?? '{}').trim());
+    }
 
     const score = clampScore(parsed.score);
     const relevance = clampScore(parsed.relevance);
@@ -851,40 +957,56 @@ Return the structured JSON evaluation and next_question.`;
     const completionReason = resolvedBounds.completionReason;
     let nextQuestionText = resolvedBounds.nextQuestionText;
 
-    if (!completed && !nextQuestionText) {
-      const priorQuestionSnippets = session.questions.map((q) => q.question.slice(0, 160));
-      const fallbackPrompt = `Generate ONE clear, non-duplicate follow-up interview question for ${session.role} (${session.config?.interviewType ?? 'TECHNICAL'}, ${session.config?.experienceLevel ?? 'MID'}) at ${nextDifficulty} level.
+    if (
+      !completed &&
+      (!nextQuestionText || isDuplicateQuestion(nextQuestionText, previousQuestions))
+    ) {
+      if (useClaude) {
+        nextQuestionText = await generateFollowUpQuestionWithClaude({
+          role: session.role,
+          interviewType,
+          experienceLevel,
+          programmingLanguage,
+          nextDifficulty,
+          previousQuestions,
+          submittedAnswer,
+        });
+      } else {
+        const ai = getAi();
+        const priorQuestionSnippets = previousQuestions.map((q) => q.slice(0, 160));
+        const fallbackPrompt = `Generate ONE clear, non-duplicate follow-up interview question for ${session.role} (${interviewType}, ${experienceLevel}) at ${nextDifficulty} level.
 Already asked: ${JSON.stringify(priorQuestionSnippets)}
 Latest answer: ${submittedAnswer.slice(0, 600)}
 Return only the question text.`;
-      const fallbackSystem =
-        'You are an experienced technical interviewer. Return one concise, non-duplicate interview question only.';
-      const fallbackResp = await callWithRetry(
-        () =>
-          withTimeout(
-            ai.interactions.create({
-              model: 'gemini-3.5-flash-lite',
-              input: fallbackPrompt,
-              system_instruction: fallbackSystem,
-              store: false,
-            }),
-            15000,
-            'Follow-up question'
-          ),
-        () =>
-          withTimeout(
-            ai.interactions.create({
-              model: 'gemini-4-hydrogen',
-              input: fallbackPrompt,
-              system_instruction: fallbackSystem,
-              generation_config: { thinking_level: 'low' },
-              store: false,
-            }),
-            30000,
-            'Fallback follow-up question'
-          )
-      );
-      nextQuestionText = (fallbackResp.output_text ?? '').trim();
+        const fallbackSystem =
+          'You are an experienced technical interviewer. Return one concise, non-duplicate interview question only.';
+        const fallbackResp = await callWithRetry(
+          () =>
+            withTimeout(
+              ai.interactions.create({
+                model: 'gemini-3.5-flash-lite',
+                input: fallbackPrompt,
+                system_instruction: fallbackSystem,
+                store: false,
+              }),
+              15000,
+              'Follow-up question'
+            ),
+          () =>
+            withTimeout(
+              ai.interactions.create({
+                model: 'gemini-4-hydrogen',
+                input: fallbackPrompt,
+                system_instruction: fallbackSystem,
+                generation_config: { thinking_level: 'low' },
+                store: false,
+              }),
+              30000,
+              'Fallback follow-up question'
+            )
+        );
+        nextQuestionText = (fallbackResp.output_text ?? '').trim();
+      }
       if (!nextQuestionText) {
         res.status(502).json({ error: 'AI could not generate the next question' });
         return;
